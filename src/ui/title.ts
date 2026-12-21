@@ -122,7 +122,9 @@ export function setupTitleAndSlots(o: TitleOptions): {
       const isArmed = (kind: 'clear' | 'reset' | 'new') =>
         armedAction && armedAction.slot === s.slot && armedAction.kind === kind;
 
-      if (s.empty) {
+      if (s.unavailable) {
+        card.innerHTML = `<div class="slot-body"><h4>${tr(`第 ${s.slot + 1} 卷暂不可用`, `Slot ${s.slot + 1} unavailable`)}</h4><p class="slot-motto">${tr('存档无法读取，或已在其他页面更改。原数据已保留，请检查浏览器存储并重新打开游戏。', 'The save cannot be read or was changed in another tab. Its data is preserved. Check browser storage and reopen the game.')}</p></div>`;
+      } else if (s.empty) {
         card.innerHTML = `
           <div class="slot-cover">
             <img src="${artUrl}" alt="${tr('空白浮岛', 'Uncharted Island')}" />

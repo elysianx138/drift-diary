@@ -23,6 +23,8 @@ import { Game, type Tool } from './game/game';
 import { Input } from './game/input';
 import {
   readSave,
+  readSaveStatus,
+  saveBaseline,
   writeSave,
   clearSave,
   pickNewSeed,
@@ -69,6 +71,8 @@ applyStaticHtmlI18n();
 })();
 
 const NEXT_SEED_KEY = 'moonlight-town:next-seed';
+const NEXT_SLOT_KEY = 'moonlight-town:next-slot';
+const NEXT_REVISION_KEY = 'moonlight-town:next-revision';
 const QUALITY_KEY = 'moonlight-town:quality:v1';
 const params = new URLSearchParams(location.search);
 const isMobileDevice =
@@ -94,17 +98,34 @@ const maxDpr = quality === 'low' ? 1.15 : quality === 'ultra' ? 2 : 1.5;
 const fresh = params.get('fresh') === '1';
 const urlSeed = params.get('seed') !== null && !Number.isNaN(Number(params.get('seed'))) ? Math.floor(Number(params.get('seed'))) : null;
 let nextSeed: number | null = null;
+let nextSlot: number | null = null;
+let nextRevision: string | null | undefined;
 try {
-  const ns = localStorage.getItem(NEXT_SEED_KEY);
+  const ns = sessionStorage.getItem(NEXT_SEED_KEY);
   if (ns !== null) {
-    localStorage.removeItem(NEXT_SEED_KEY);
+    sessionStorage.removeItem(NEXT_SEED_KEY);
     if (!Number.isNaN(Number(ns))) nextSeed = Math.floor(Number(ns));
+  }
+  const slot = sessionStorage.getItem(NEXT_SLOT_KEY);
+  if (slot !== null) {
+    sessionStorage.removeItem(NEXT_SLOT_KEY);
+    const parsed = Number(slot);
+    if (Number.isInteger(parsed) && parsed >= 0 && parsed < 3) nextSlot = parsed;
+  }
+  const revision = sessionStorage.getItem(NEXT_REVISION_KEY);
+  if (revision !== null) {
+    sessionStorage.removeItem(NEXT_REVISION_KEY);
+    const parsed: unknown = JSON.parse(revision);
+    if (parsed === null || typeof parsed === 'string') nextRevision = parsed;
   }
 } catch {
   // 忽略无存储权限的环境
 }
-const activeSlot = getActiveSlot();
-const saved = !fresh && urlSeed === null && nextSeed === null ? readSave(activeSlot) : null;
+const activeSlot = nextSlot ?? getActiveSlot();
+const initialSlot = readSaveStatus(activeSlot);
+const seedHandoffConflict = nextSeed !== null && (nextRevision === undefined || saveBaseline(activeSlot) !== nextRevision);
+const saved = !fresh && urlSeed === null && nextSeed === null && initialSlot.kind === 'valid' ? initialSlot.data : null;
+const previewOnly = fresh || urlSeed !== null || seedHandoffConflict;
 const islandSeed = urlSeed ?? nextSeed ?? saved?.islandSeed ?? ISLAND_SEED;
 const subEl = document.getElementById('island-sub');
 if (subEl && islandSeed !== ISLAND_SEED) subEl.textContent = `Drift Diary · 浮岛 #${islandSeed}`;
@@ -380,22 +401,31 @@ let saveTimer = 0;
 let dirty = false;
 let savingSuspended = false;
 function saveNow(): boolean {
-  if (!game || savingSuspended || fresh) return false;
+  if (!game || savingSuspended || previewOnly) return false;
   clearTimeout(saveTimer);
   saveTimer = 0;
-  dirty = false;
   const ok = writeSave(game.exportSave(islandSeed, atmos.name), activeSlot);
-  if (ok) ui.setSaved(tr(`第 ${activeSlot + 1} 卷 · 已自动保存`, `Slot ${activeSlot + 1} · Auto-saved`));
+  if (ok) {
+    dirty = false;
+    ui.setSaved(tr(`第 ${activeSlot + 1} 卷 · 已自动保存`, `Slot ${activeSlot + 1} · Auto-saved`));
+  } else {
+    dirty = true;
+    ui.setSaved(tr('保存失败：请检查浏览器存储或其他标签页', 'Save failed: check browser storage or other tabs'));
+    toolbar.toast(tr('保存失败，请检查浏览器存储或其他标签页。请勿关闭本页面。', 'Save failed. Check browser storage or other tabs; keep this page open.'));
+  }
   return ok;
 }
 function scheduleSave(): void {
-  if (savingSuspended || fresh) return;
+  if (savingSuspended || previewOnly) return;
   dirty = true;
   clearTimeout(saveTimer);
   saveTimer = window.setTimeout(() => {
-    if (game && !game.dragging && !game.land.active && !game.roads.active) {
+    if (game && !game.dragging && !game.land.active && !game.roads.active &&
+        !game.waterBrush.active && !game.flowerBrush.active && !game.forestBrush.active) {
       saveNow();
       checkWorldCollections(true);
+    } else {
+      scheduleSave();
     }
   }, 450);
 }
@@ -605,6 +635,7 @@ function playVoyageTransition(message: string, onMidpoint: () => void): void {
 
 function enterDreamIsland(dreamSave: SaveData, bannerLabel: string): void {
   if (!game) return;
+  if (!homeBackupSave && dirty && !saveNow()) return;
   playVoyageTransition(tr(`正乘船前往《${bannerLabel}》…`, `Sailing to "${bannerLabel}"…`), () => {
     if (!game) return;
     if (!homeBackupSave) {
@@ -715,7 +746,7 @@ function enterIslandFromTitle(): void {
 }
 
 function showTitleOverlay(): void {
-  saveNow();
+  if (dirty && !saveNow()) return;
   captureSlotThumb();
   ui.setZenMode(false);
   ui.hide();
@@ -735,18 +766,33 @@ function showTitleOverlay(): void {
   });
 }
 
-function reloadWithSlot(slot: number, nextSeedVal?: number, mode: 'enter' | 'slots' = 'enter'): void {
+function reloadWithSlot(slot: number, nextSeedVal?: number, mode: 'enter' | 'slots' = 'enter'): boolean {
+  const revision = nextSeedVal === undefined ? undefined : saveBaseline(slot);
+  if (nextSeedVal !== undefined && (revision === undefined || readSaveStatus(slot).kind === 'conflict')) {
+    toolbar.toast(tr('存档已更改或无法读取，请重新打开游戏。', 'Save changed or unavailable. Reopen the game.'));
+    return false;
+  }
+  try {
+    sessionStorage.setItem(NEXT_SLOT_KEY, String(slot));
+    if (nextSeedVal !== undefined) {
+      sessionStorage.setItem(NEXT_REVISION_KEY, JSON.stringify(revision));
+      sessionStorage.setItem(NEXT_SEED_KEY, String(nextSeedVal));
+    }
+  } catch {
+    try { sessionStorage.removeItem(NEXT_SLOT_KEY); sessionStorage.removeItem(NEXT_SEED_KEY); sessionStorage.removeItem(NEXT_REVISION_KEY); } catch { /* storage unavailable */ }
+    toolbar.toast(tr('无法切换存档，请检查浏览器存储。', 'Cannot switch slots. Check browser storage.'));
+    return false;
+  }
+  if (!setActiveSlot(slot)) {
+    try { sessionStorage.removeItem(NEXT_SLOT_KEY); sessionStorage.removeItem(NEXT_SEED_KEY); sessionStorage.removeItem(NEXT_REVISION_KEY); } catch { /* storage unavailable */ }
+    toolbar.toast(tr('无法切换存档，请检查浏览器存储。', 'Cannot switch slots. Check browser storage.'));
+    return false;
+  }
   savingSuspended = true;
   clearTimeout(saveTimer);
-  setActiveSlot(slot);
-  if (nextSeedVal !== undefined) {
-    try {
-      localStorage.setItem(NEXT_SEED_KEY, String(nextSeedVal));
-    } catch {
-      // 忽略
-    }
-  }
   const nextParams = new URLSearchParams(location.search);
+  nextParams.delete('seed');
+  nextParams.delete('fresh');
   if (mode === 'slots') {
     nextParams.delete('skipTitle');
     nextParams.set('openSlots', '1');
@@ -755,6 +801,7 @@ function reloadWithSlot(slot: number, nextSeedVal?: number, mode: 'enter' | 'slo
     nextParams.set('skipTitle', '1');
   }
   location.href = `${location.pathname}?${nextParams.toString()}`;
+  return true;
 }
 
 const titleScreen = setupTitleAndSlots({
@@ -765,17 +812,25 @@ const titleScreen = setupTitleAndSlots({
     ui.openBottle();
   },
   onSelectSlot: (slot, isEmpty) => {
-    if (slot === activeSlot && !isEmpty) {
+    const restoreTitle = () => titleScreen.show({ islandTitle: game?.islandTitle ?? '', islandMotto: game?.islandMotto ?? '' });
+    if (slot === activeSlot && !isEmpty && !previewOnly) {
       enterIslandFromTitle();
       return;
     }
-    saveNow();
+    if (dirty && !saveNow()) {
+      restoreTitle();
+      return;
+    }
     captureSlotThumb();
     if (isEmpty) {
-      clearSave(slot);
-      reloadWithSlot(slot, pickNewSeed(islandSeed));
+      if (readSaveStatus(slot).kind !== 'empty') {
+        toolbar.toast(tr('存档已更改，请重新打开游戏。', 'Save changed. Reopen the game.'));
+        restoreTitle();
+        return;
+      }
+      if (!reloadWithSlot(slot, pickNewSeed(islandSeed))) restoreTitle();
     } else {
-      reloadWithSlot(slot);
+      if (!reloadWithSlot(slot)) restoreTitle();
     }
   },
   onClearSlot: (slot) => {
@@ -793,12 +848,18 @@ const titleScreen = setupTitleAndSlots({
     }
     const other = readSave(slot);
     if (other) {
-      writeSave({ ...other, blocks: [], roads: [], entities: [] }, slot);
+      if (!writeSave({ ...other, blocks: [], roads: [], entities: [] }, slot)) {
+        toolbar.toast(tr('存档已更改或无法写入，请重新打开游戏。', 'Save changed or unavailable. Reopen the game.'));
+        return;
+      }
     }
     reloadWithSlot(slot);
   },
   onResetSlot: (slot) => {
-    clearSave(slot);
+    if (!clearSave(slot)) {
+      toolbar.toast(tr('存档已更改或无法读取，请重新打开游戏。', 'Save changed or unavailable. Reopen the game.'));
+      return;
+    }
     if (slot === activeSlot) {
       const stayInSlots = titleScreen.isVisible() ? 'slots' : 'enter';
       if (slot !== 0) {
@@ -809,7 +870,10 @@ const titleScreen = setupTitleAndSlots({
     }
   },
   onNewSeedSlot: (slot) => {
-    clearSave(slot);
+    if (readSaveStatus(slot).kind !== 'valid') {
+      toolbar.toast(tr('存档已更改或无法读取，请重新打开游戏。', 'Save changed or unavailable. Reopen the game.'));
+      return;
+    }
     reloadWithSlot(slot, pickNewSeed(islandSeed), titleScreen.isVisible() ? 'slots' : 'enter');
   },
 });
@@ -984,7 +1048,7 @@ const ui = setupUI({
     } catch {
       // 忽略
     }
-    saveNow();
+    if (dirty && !saveNow()) return;
     captureSlotThumb();
     const nextParams = new URLSearchParams(location.search);
     nextParams.delete('q');
@@ -1004,7 +1068,10 @@ if (game) {
   ui.syncHeader(game.islandTitle, game.islandMotto);
   ui.syncPresetSeasonWeather(atmos.name, game.life.season, game.life.weather);
 }
-if (saved) ui.setSaved(tr(`第 ${activeSlot + 1} 卷 · 已恢复存档`, `Slot ${activeSlot + 1} · Restored`));
+if (seedHandoffConflict) ui.setSaved(tr('存档已更改，新岛为预览模式', 'Save changed; new island is in preview mode'));
+else if (previewOnly) ui.setSaved(tr('预览模式 · 不会覆盖存档', 'Preview mode · saves are protected'));
+else if (initialSlot.kind !== 'valid' && initialSlot.kind !== 'empty') ui.setSaved(tr('存档无法读取，原始数据已保留', 'Save unavailable; original data preserved'));
+else if (saved) ui.setSaved(tr(`第 ${activeSlot + 1} 卷 · 已恢复存档`, `Slot ${activeSlot + 1} · Restored`));
 else ui.setSaved(tr(`第 ${activeSlot + 1} 卷 · 自动保存中`, `Slot ${activeSlot + 1} · Auto-saving`));
 // 如果是刚生成的全新种子岛，立即写一份初始存档，下次刷新仍回到这座岛
 if (nextSeed !== null && game) saveNow();
