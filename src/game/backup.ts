@@ -90,8 +90,12 @@ export function validateBackup(raw: string): BackupValidationResult {
   if (typeof obj.exportedAt !== 'string' || !obj.entries || typeof obj.entries !== 'object' || Array.isArray(obj.entries)) {
     return { ok: false, error: 'invalid-entries' };
   }
+  const rawEntries = Object.entries(obj.entries);
+  if (rawEntries.length === 0) {
+    return { ok: false, error: 'empty-backup' };
+  }
   const clean: Record<string, string> = {};
-  for (const [key, value] of Object.entries(obj.entries)) {
+  for (const [key, value] of rawEntries) {
     if (!isGameStorageKey(key) || typeof value !== 'string') {
       return { ok: false, error: 'invalid-entry' };
     }

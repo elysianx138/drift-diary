@@ -69,6 +69,14 @@ test('validateBackup rejects malformed files and corrupted slot saves', () => {
     exportedAt: '2026-12-21T00:00:00.000Z',
     entries: { 'moonlight-town:active-slot:v1': '9' },
   })).ok, false);
+  const emptyRes = validateBackup(JSON.stringify({
+    format: BACKUP_FORMAT,
+    version: BACKUP_VERSION,
+    exportedAt: '2026-12-21T00:00:00.000Z',
+    entries: {},
+  }));
+  assert.equal(emptyRes.ok, false);
+  assert.equal(emptyRes.error, 'empty-backup');
 });
 
 test('failed validation leaves existing local data completely untouched', () => {
