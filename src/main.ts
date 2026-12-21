@@ -442,8 +442,8 @@ function scheduleSave(): void {
   }, 450);
 }
 window.addEventListener('storage', (e) => {
-  if (previewOnly || e.key !== getSlotKey(activeSlot)) return;
-  if (notifyExternalSlotChange(activeSlot, e.newValue)) {
+  if (previewOnly || (e.key !== null && e.key !== getSlotKey(activeSlot))) return;
+  if (notifyExternalSlotChange(activeSlot, e.key === null ? null : e.newValue)) {
     clearTimeout(saveTimer);
     saveTimer = 0;
     ui.setSaved(tr('检测到其他标签页已修改存档，已停止自动覆盖', 'Save changed in another tab; auto-save paused'));
