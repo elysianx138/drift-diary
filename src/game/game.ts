@@ -18,6 +18,7 @@ import { FlowerBrushSystem } from './flowerbrush';
 import { MeadowRenderer } from '../world/meadows';
 import { ForestBrushSystem, type ForestKind } from './forestbrush';
 import { buildSaveData, type SaveData } from './save';
+import { VisitHistoryStash } from './visitHistory';
 import { Batcher } from './batch';
 import { GroundRing, RING_COLORS, Tweens, applyGhost, clearGhost, ease } from './visuals';
 import { contourLoops, footprintSDF, footprintAABB, toWorld, type Pose, type Rect, type Shape } from './shapes';
@@ -103,6 +104,7 @@ export class Game {
   private ctx: EntityCtx;
   private undoStack: Cmd[] = [];
   private redoStack: Cmd[] = [];
+  private visitStash = new VisitHistoryStash<Entity, Cmd, SaveData>();
   private rng = new Rng((Date.now() % 100000) + 17);
   /** 预览、拖动用的环（绿 = 可以放，珊瑚红 = 不行） */
   private ring = new GroundRing();
@@ -301,14 +303,57 @@ export class Game {
 
   /** 运行时无刷新切换至另一座岛（用于漂流瓶梦境拜访、输入岛屿分享码、以及一键返回自家小岛） */
   loadSaveRuntime(save: SaveData): void {
+    this.applyRuntimeSave(save, { disposeCurrentEntities: true, clearHistory: true });
+  }
+
+  /** 进入梦境拜访：保留自家岛的实体与撤销/重做历史，避免返回后命令引用已释放实体 */
+  enterDreamVisit(dreamSave: SaveData, islandSeed: number, preset: string): void {
+    if (!this.visitStash.active) {
+      if (this.drag) this.endDrag(true);
+      this.select(null);
+      const snapshot = this.exportSave(islandSeed, preset);
+      this.visitStash.capture({
+        save: snapshot,
+        entities: this.entities.filter((e) => e.attached),
+        undoStack: this.undoStack,
+        redoStack: this.redoStack,
+      });
+      this.applyRuntimeSave(dreamSave, { disposeCurrentEntities: false, clearHistory: true });
+      return;
+    }
+    // 已在梦境岛之间跳转：直接释放上一座梦境岛的实体，不覆盖原始家园备份
+    this.applyRuntimeSave(dreamSave, { disposeCurrentEntities: true, clearHistory: true });
+  }
+
+  /** 从梦境拜访返回自家岛：释放梦境实体并恢复原实体与撤销/重做历史 */
+  returnFromDreamVisit(): SaveData | null {
+    const home = this.visitStash.take();
+    if (!home) return null;
+    this.applyRuntimeSave(home.save, {
+      disposeCurrentEntities: true,
+      clearHistory: false,
+      restoreEntities: home.entities,
+    });
+    this.undoStack = home.undoStack;
+    this.redoStack = home.redoStack;
+    this.syncHistory();
+    return home.save;
+  }
+
+  private applyRuntimeSave(
+    save: SaveData,
+    opts: { disposeCurrentEntities: boolean; clearHistory: boolean; restoreEntities?: Entity[] },
+  ): void {
     if (this.drag) this.endDrag(true);
     this.select(null);
-    this.undoStack = [];
-    this.redoStack = [];
-    this.syncHistory();
+    if (opts.clearHistory) {
+      this.undoStack = [];
+      this.redoStack = [];
+      this.syncHistory();
+    }
     for (const e of [...this.entities]) {
       this.detach(e, false);
-      disposeEntity(e);
+      if (opts.disposeCurrentEntities) disposeEntity(e);
     }
     this.blocks.clearAll();
     this.roads.clearAll();
@@ -342,10 +387,17 @@ export class Game {
     this.life.setSeason((save.season as any) || 'summer', false);
     this.life.setWeather((save.weather as any) || 'clear');
 
-    for (const st of save.entities) {
-      const e = createEntity(this.ctx, st);
-      this.attach(e, false);
-      if (e.kind === 'tree' || e.kind === 'flowers') this.batcher.add(e);
+    if (opts.restoreEntities) {
+      for (const e of opts.restoreEntities) {
+        this.attach(e, false);
+        if (e.kind === 'tree' || e.kind === 'flowers') this.batcher.add(e);
+      }
+    } else {
+      for (const st of save.entities) {
+        const e = createEntity(this.ctx, st);
+        this.attach(e, false);
+        if (e.kind === 'tree' || e.kind === 'flowers') this.batcher.add(e);
+      }
     }
     this.batcher.flush();
     this.roads.load(save.roads);
