@@ -148,6 +148,14 @@ export function writeSlotMeta(slot: number, patch: Partial<SlotMeta>): void {
 
 const saveStorage = new SaveStorage<SaveData>(() => localStorage, parseSave);
 
+export function getSlotKey(slot?: number): string {
+  return SLOT_KEYS[clampSlot(slot)];
+}
+
+export function notifyExternalSlotChange(slot: number, newValue: string | null): boolean {
+  return saveStorage.notifyExternalChange(SLOT_KEYS[clampSlot(slot)], newValue);
+}
+
 export function readSaveStatus(slot?: number): SlotRead<SaveData> {
   return saveStorage.read(SLOT_KEYS[clampSlot(slot)]);
 }

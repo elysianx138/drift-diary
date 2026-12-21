@@ -73,3 +73,29 @@ test('an initially unreadable slot stays protected even if storage later recover
   assert.equal(saves.write('slot', { version: 1, houses: 0 }), false);
   assert.equal(storage.getItem('slot'), raw);
 });
+
+test('conflict stays sticky even if another tab later reverts the raw value', () => {
+  const storage = memoryStorage();
+  const initial = JSON.stringify({ version: 1, houses: 1 });
+  const other = JSON.stringify({ version: 1, houses: 4 });
+  storage.setItem('slot', initial);
+  const a = new SaveStorage(() => storage, parse);
+  assert.equal(a.read('slot').kind, 'valid');
+  assert.equal(a.notifyExternalChange('slot', other), true);
+  assert.equal(a.read('slot').kind, 'conflict');
+  assert.equal(a.write('slot', { version: 1, houses: 2 }), false);
+  assert.equal(a.clear('slot'), false);
+  assert.equal(storage.getItem('slot'), initial);
+});
+
+test('external deletion observed through storage event blocks subsequent writes', () => {
+  const storage = memoryStorage();
+  storage.setItem('slot', JSON.stringify({ version: 1, houses: 3 }));
+  const a = new SaveStorage(() => storage, parse);
+  assert.equal(a.read('slot').kind, 'valid');
+  storage.removeItem('slot');
+  assert.equal(a.notifyExternalChange('slot', null), true);
+  assert.equal(a.read('slot').kind, 'conflict');
+  assert.equal(a.write('slot', { version: 1, houses: 9 }), false);
+  assert.equal(storage.getItem('slot'), null);
+});

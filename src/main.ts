@@ -26,6 +26,8 @@ import {
   readSave,
   readSaveStatus,
   saveBaseline,
+  getSlotKey,
+  notifyExternalSlotChange,
   writeSave,
   clearSave,
   pickNewSeed,
@@ -411,8 +413,17 @@ function saveNow(): boolean {
     ui.setSaved(tr(`第 ${activeSlot + 1} 卷 · 已自动保存`, `Slot ${activeSlot + 1} · Auto-saved`));
   } else {
     dirty = true;
-    ui.setSaved(tr('保存失败：请检查浏览器存储或其他标签页', 'Save failed: check browser storage or other tabs'));
-    toolbar.toast(tr('保存失败，请检查浏览器存储或其他标签页。请勿关闭本页面。', 'Save failed. Check browser storage or other tabs; keep this page open.'));
+    const status = readSaveStatus(activeSlot);
+    if (status.kind === 'conflict') {
+      ui.setSaved(tr('检测到其他标签页已修改存档，已停止自动覆盖', 'Save changed in another tab; auto-save paused'));
+      toolbar.toast(tr('检测到其他标签页已修改本卷存档，为避免覆盖已停止保存。请勿关闭本页面或先备份当前内容。', 'Another tab modified this slot; saving paused to avoid overwriting.'));
+    } else if (status.kind === 'invalid' || status.kind === 'unavailable') {
+      ui.setSaved(tr('存档无法读取，原始数据已保留', 'Save unavailable; original data preserved'));
+      toolbar.toast(tr('当前存档无法读取，为避免覆盖原始数据已暂停保存。', 'Save cannot be read; saving paused to preserve original data.'));
+    } else {
+      ui.setSaved(tr('保存失败：请检查浏览器存储或其他标签页', 'Save failed: check browser storage or other tabs'));
+      toolbar.toast(tr('保存失败，请检查浏览器存储或其他标签页。请勿关闭本页面。', 'Save failed. Check browser storage or other tabs; keep this page open.'));
+    }
   }
   return ok;
 }
@@ -430,6 +441,15 @@ function scheduleSave(): void {
     }
   }, 450);
 }
+window.addEventListener('storage', (e) => {
+  if (previewOnly || e.key !== getSlotKey(activeSlot)) return;
+  if (notifyExternalSlotChange(activeSlot, e.newValue)) {
+    clearTimeout(saveTimer);
+    saveTimer = 0;
+    ui.setSaved(tr('检测到其他标签页已修改存档，已停止自动覆盖', 'Save changed in another tab; auto-save paused'));
+    toolbar.toast(tr('检测到其他标签页已修改本卷存档，本页已暂停自动覆盖，请重新打开或备份后再继续。', 'Another tab modified this slot. Auto-save is paused to prevent data loss.'));
+  }
+});
 window.addEventListener('pagehide', () => {
   if (dirty) saveNow();
 });
@@ -703,7 +723,8 @@ function returnHomeIsland(): void {
 }
 
 function captureSlotThumb(): void {
-  if (!game || savingSuspended || fresh) return;
+  if (!game || savingSuspended || previewOnly) return;
+  if (readSaveStatus(activeSlot).kind !== 'valid') return;
   try {
     post.render(0);
     const srcCanvas = renderer.domElement;
