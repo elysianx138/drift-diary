@@ -22,6 +22,7 @@ import { CameraRig } from './game/camera';
 import { Game, type Tool } from './game/game';
 import { Input } from './game/input';
 import { canLeaveHome } from './game/visitGuard';
+import { exportBackup, restoreBackup } from './game/backup';
 import {
   readSave,
   readSaveStatus,
@@ -890,6 +891,45 @@ const titleScreen = setupTitleAndSlots({
       return;
     }
     reloadWithSlot(slot, pickNewSeed(islandSeed), titleScreen.isVisible() ? 'slots' : 'enter');
+  },
+  onExportBackup: () => {
+    if (dirty && !savingSuspended && !previewOnly) saveNow();
+    try {
+      const backup = exportBackup(localStorage);
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `drift-diary-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toolbar.toast(
+        tr(
+          `已导出 ${Object.keys(backup.entries).length} 项本地数据，请妥善保存在本机。`,
+          `Exported ${Object.keys(backup.entries).length} local entries. Store the file safely.`,
+        ),
+      );
+    } catch {
+      toolbar.toast(tr('导出失败，请检查浏览器存储权限。', 'Export failed. Check browser storage permissions.'));
+    }
+  },
+  onImportBackup: (raw) => {
+    const res = restoreBackup(localStorage, raw);
+    if (!res.ok) {
+      toolbar.toast(
+        tr(
+          '备份校验或恢复失败，原有本地数据未受影响。',
+          'Backup validation or restore failed. Existing local data was left untouched.',
+        ),
+      );
+      return;
+    }
+    savingSuspended = true;
+    clearTimeout(saveTimer);
+    toolbar.toast(tr(`已恢复 ${res.count} 项本地数据，正在重新载入…`, `Restored ${res.count} local entries. Reloading…`));
+    window.setTimeout(() => location.reload(), 600);
   },
 });
 

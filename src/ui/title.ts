@@ -31,6 +31,10 @@ export interface TitleOptions {
   onResetSlot: (slot: number) => void;
   /** 用全新随机种子重塑指定存档槽 */
   onNewSeedSlot: (slot: number) => void;
+  /** 导出当前浏览器中的全部游戏本地进度备份 */
+  onExportBackup?: () => void;
+  /** 从备份 JSON 文件验证并恢复本地进度 */
+  onImportBackup?: (raw: string) => void;
 }
 
 const SEASON_TAG: Record<string, string> = {
@@ -78,6 +82,37 @@ export function setupTitleAndSlots(o: TitleOptions): {
   const slotsModal = document.getElementById('slots-modal')!;
   const closeSlotsBtn = document.getElementById('btn-close-slots');
   const slotsGrid = document.getElementById('slots-grid')!;
+  const exportBackupBtn = document.getElementById('btn-export-backup');
+  const importBackupBtn = document.getElementById('btn-import-backup');
+  const importBackupInput = document.getElementById('input-import-backup') as HTMLInputElement | null;
+  const backupNoteEl = document.getElementById('slots-backup-note');
+  if (exportBackupBtn) exportBackupBtn.textContent = tr('导出本地备份', 'Export Backup');
+  if (importBackupBtn) importBackupBtn.textContent = tr('恢复本地备份', 'Restore Backup');
+  if (backupNoteEl) {
+    backupNoteEl.textContent = tr(
+      '备份为本机 JSON 文件，不会自动云同步；清理浏览器数据或换设备需手动重新导入，恢复会替换当前本地进度。',
+      'Backups are local JSON files with no cloud sync. Re-import manually after clearing site data or switching devices; restoring replaces current local progress.',
+    );
+  }
+  exportBackupBtn?.addEventListener('click', () => {
+    sound.playUiTap(540);
+    o.onExportBackup?.();
+  });
+  importBackupBtn?.addEventListener('click', () => {
+    sound.playUiTap(540);
+    importBackupInput?.click();
+  });
+  importBackupInput?.addEventListener('change', async () => {
+    const file = importBackupInput.files?.[0];
+    importBackupInput.value = '';
+    if (!file) return;
+    try {
+      const raw = await file.text();
+      o.onImportBackup?.(raw);
+    } catch {
+      o.onImportBackup?.('');
+    }
+  });
 
   // 修正封面 Logo 与加载页插画路径以兼容子路径与 file:// 部署
   const logoImg = screen.querySelector<HTMLImageElement>('.ts-logo-img');
