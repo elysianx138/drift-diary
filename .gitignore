@@ -1,0 +1,18 @@
+node_modules/
+dist/
+dist-minitool/
+_backup/
+.zcode/
+*.local
+.DS_Store
+Thumbs.db
+
+# Android signing & local SDK
+android/*.keystore
+android/local.properties
+android/.gradle/
+android/app/build/
+
+android/app/src/main/assets/public/
+release/*.apk
+

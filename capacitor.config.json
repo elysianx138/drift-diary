@@ -1,0 +1,13 @@
+{
+  "appId": "com.driftdiary.island",
+  "appName": "浮岛记",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#254a68",
+    "allowMixedContent": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

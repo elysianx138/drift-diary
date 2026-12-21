@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>浮岛记 · Drift Diary</title>
+    <link rel="icon" type="image/jpeg" href="./ui/emblem-drift.jpg" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <script>
+      // 旧版安卓 WebView（Chrome 75-83）运行时 API 兜底：补齐 Three.js 依赖的 FinalizationRegistry / WeakRef 及 ES2021-2023 全局方法
+      (function () {
+        if (typeof globalThis === 'undefined') {
+          window.globalThis = window;
+        }
+        if (typeof window.FinalizationRegistry === 'undefined') {
+          window.FinalizationRegistry = function FinalizationRegistry() {};
+          window.FinalizationRegistry.prototype.register = function () {};
+          window.FinalizationRegistry.prototype.unregister = function () { return false; };
+        }
+        if (typeof window.WeakRef === 'undefined') {
+          window.WeakRef = function WeakRef(target) { this._t = target; };
+          window.WeakRef.prototype.deref = function () { return this._t; };
+        }
+        function polyfillAt(proto) {
+          if (proto && !proto.at) {
+            Object.defineProperty(proto, 'at', {
+              value: function (n) {
+                n = Math.trunc(n) || 0;
+                if (n < 0) n += this.length;
+                if (n < 0 || n >= this.length) return undefined;
+                return this[n];
+              },
+              writable: true,
+              enumerable: false,
+              configurable: true,
+            });
+          }
+        }
+        polyfillAt(Array.prototype);
+        polyfillAt(String.prototype);
+        if (typeof Int8Array !== 'undefined') {
+          polyfillAt(Object.getPrototypeOf(Int8Array.prototype));
+        }
+        if (!String.prototype.replaceAll) {
+          String.prototype.replaceAll = function (search, replacement) {
+            if (search instanceof RegExp) {
+              if (!search.global) throw new TypeError('replaceAll requires global RegExp');
+              return this.replace(search, replacement);
+            }
+            return this.split(String(search)).join(String(replacement));
+          };
+        }
+        if (!Object.hasOwn) {
+          Object.hasOwn = function (obj, prop) {
+            return Object.prototype.hasOwnProperty.call(obj, prop);
+          };
+        }
+        if (typeof window.structuredClone === 'undefined') {
+          window.structuredClone = function (v) { return JSON.parse(JSON.stringify(v)); };
+        }
+        if (window.crypto && !window.crypto.randomUUID) {
+          window.crypto.randomUUID = function () {
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+              var r = (Math.random() * 16) | 0;
+              return (c === 'x' ? r : (r & 3) | 8).toString(16);
+            });
+          };
+        }
+      })();
+      // 异步延迟加载外部字体，绝不阻塞国内手机/小程序/离线首屏渲染
+      window.addEventListener('load', function () {
+        setTimeout(function () {
+          var l = document.createElement('link');
+          l.rel = 'stylesheet';
+          l.href = 'https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css';
+          document.head.appendChild(l);
+        }, 1200);
+      });
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <!-- 手机竖屏横放引导层（移动设备竖屏时自动出现，支持一键全屏横屏锁向） -->
+    <div id="rotate-overlay" class="rotate-overlay" role="dialog" aria-label="请横屏游玩">
+      <div class="rot-card">
+        <div class="rot-icon" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="20" y="10" width="24" height="42" rx="5" fill="rgba(216,132,76,0.14)" />
+            <line x1="29" y1="46" x2="35" y2="46" />
+            <path d="M50 22a16 16 0 0 1 2 18" stroke-dasharray="3 3" />
+            <path d="M48 37l4 4 4-4" />
+          </svg>
+        </div>
+        <h3 id="rot-title">请将手机横过来游玩</h3>
+        <p id="rot-desc">《浮岛记》专为横屏宽画幅设计，横屏建岛与拍照视野更开阔。</p>
+        <button id="btn-enter-landscape" class="mt-btn primary" type="button">一键进入横屏全屏</button>
+        <button id="btn-dismiss-rotate" class="rot-skip" type="button">仍以竖屏继续</button>
+      </div>
+    </div>
+    <div id="loading">
+      <div class="loading-emblem"><img src="./ui/emblem-drift.jpg" alt="" /></div>
+      <div class="loading-text">海风正吹来，正在铺开你的浮岛…</div>
+    </div>
+
+    <!-- 电影级透明实景环绕封面页（方案 A：100% 居中露岛 + 左下角极简手账菜单） -->
+    <div id="title-screen" class="title-screen hidden" aria-label="浮岛记封面">
+      <div class="ts-scrim" aria-hidden="true"></div>
+      <div class="ts-top-meta">
+        <div class="ts-dream-tag hidden" id="ts-dream-tag">受邀梦境拜访 · 登岛船票</div>
+        <div class="ts-island-chip" id="ts-sub">浮岛记 · 第一座浮岛</div>
+      </div>
+      <button id="ts-lang-toggle" class="ts-lang-toggle" type="button" title="Switch Language">EN / 中文</button>
+      <div class="ts-corner">
+        <div class="ts-brand">
+          <img class="ts-logo-img" src="./ui/logo-drift-diary.png?v=3" alt="浮岛记 · Drift Diary" />
+        </div>
+        <nav class="ts-menu" aria-label="开始菜单">
+          <button id="ts-btn-enter" class="ts-menu-item is-primary" type="button">
+            <span class="ts-menu-mark" aria-hidden="true">✦</span>
+            <span class="ts-menu-text" id="ts-enter-label">继续我的浮岛</span>
+          </button>
+          <button id="ts-btn-slots" class="ts-menu-item" type="button">
+            <span class="ts-menu-mark" aria-hidden="true">·</span>
+            <span class="ts-menu-text">我的浮岛</span>
+            <em class="ts-menu-count" id="ts-slot-count">1/3</em>
+          </button>
+          <button id="ts-btn-bottle" class="ts-menu-item" type="button">
+            <span class="ts-menu-mark" aria-hidden="true">·</span>
+            <span class="ts-menu-text">海边漂流瓶</span>
+          </button>
+        </nav>
+      </div>
+      <div class="ts-foot-note" aria-hidden="true">慢生活海岛手账</div>
+    </div>
+
+    <!-- 乘船渡海转场海雾帷幕（拜访远方浮岛 / 返回自己浮岛时的丝滑反馈） -->
+    <div id="voyage-curtain" class="voyage-curtain hidden" aria-hidden="true">
+      <div class="voyage-box">
+        <span class="voyage-boat" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M24 9v18"/>
+            <path d="M24 10l12 13H24" fill="rgba(217, 128, 72, 0.22)"/>
+            <path d="M24 14l-8 9h8" fill="rgba(255, 250, 240, 0.7)"/>
+            <path d="M10 28h28l-3.6 6.2H13.6L10 28Z" fill="rgba(217, 128, 72, 0.16)"/>
+            <path class="voyage-wave" d="M6 38c3 2 6 2 9 0s6-2 9 0 6 2 9 0 6-2 9 0"/>
+          </svg>
+        </span>
+        <span class="voyage-text" id="voyage-text">正乘船渡海…</span>
+      </div>
+    </div>
+
+    <!-- 纯净观光模式（按 H 一键隐藏所有 UI）恢复浮标 -->
+    <button id="btn-restore-ui" class="restore-ui-pill hidden" type="button" title="退出纯净观光模式 (H)">
+      恢复界面 · H
+    </button>
+    <div id="ui" class="hidden">
+      <header class="brand brand-clickable" id="brand-header" title="点击修改专属岛名与今日独白">
+        <div class="brand-moon"></div>
+        <div>
+          <h1 id="island-title-h1">浮岛记</h1>
+          <p id="island-sub">Drift Diary · 第一座浮岛 ✎</p>
+          <p id="island-motto-p" class="island-motto">“在只属于自己的海岛上，听风看海，慢慢生活。”</p>
+        </div>
+      </header>
+      <div id="dream-banner" class="dream-banner hidden">
+        <span id="dream-banner-text">正在拜访 · 远方旅人的浮岛</span>
+        <button id="btn-return-home" class="dream-return-btn" type="button">返回我的浮岛</button>
+      </div>
+
+      <!-- 手机横屏右侧拇指快捷柱（桌面端隐藏）：撤销 / 重做 / 擦除 -->
+      <div id="mob-right-rail" class="mob-right-rail" aria-label="快捷操作">
+        <button id="mob-btn-undo" class="mob-rbtn" type="button" title="撤销" aria-label="撤销" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 14 4 9l5-5" />
+            <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+          </svg>
+        </button>
+        <button id="mob-btn-redo" class="mob-rbtn" type="button" title="重做" aria-label="重做" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 14 5-5-5-5" />
+            <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
+          </svg>
+        </button>
+        <span class="mob-rdiv" aria-hidden="true"></span>
+        <button id="mob-btn-move" class="mob-rbtn move" type="button" title="选择与移动" aria-label="选择与移动">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v18M3 12h18" />
+            <path d="m9 6 3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" />
+          </svg>
+        </button>
+        <button id="mob-btn-delete" class="mob-rbtn danger" type="button" title="删除" aria-label="删除">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 7h16" />
+            <path d="M9.5 4h5a1 1 0 0 1 1 1v2h-7V5a1 1 0 0 1 1-1Z" />
+            <path d="M6.5 7 7.6 19a1.8 1.8 0 0 0 1.8 1.6h5.2a1.8 1.8 0 0 0 1.8-1.6L17.5 7" />
+            <path d="M10 11.2v5.6M14 11.2v5.6" />
+          </svg>
+        </button>
+      </div>
+      <div class="top-right">
+        <div class="tr-dock">
+          <!-- ① 天象手账胶囊：合并昼夜时段 + 四季 + 浪漫天气 -->
+          <div class="world-wrap">
+            <button id="btn-weather" class="sky-pill" type="button" title="调节昼夜时光、四季与浪漫天气">
+              <span class="sky-ico" id="sky-pill-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2" fill="rgba(236,162,92,0.28)"/><path d="M12 3.2v2.1M12 18.7v2.1M3.2 12h2.1M18.7 12h2.1M5.8 5.8l1.5 1.5M16.7 16.7l1.5 1.5M18.2 5.8l-1.5 1.5M7.3 16.7l-1.5 1.5"/></svg>
+              </span>
+              <span class="sky-label" id="sky-pill-label">午后 · 夏风</span>
+              <span class="sky-chev" aria-hidden="true">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.2 8 9.8l3.5-3.6"/></svg>
+              </span>
+            </button>
+            <div id="weather-menu" class="world-menu weather-menu hidden" role="menu">
+              <div class="sky-sec-lbl">时光</div>
+              <nav class="time-bar" id="time-bar" aria-label="昼夜时光"></nav>
+              <div class="sky-sec-lbl">四季</div>
+              <div class="wx-grid" id="season-grid">
+                <button class="wx-pill" data-season="spring" type="button" title="春樱季">春</button>
+                <button class="wx-pill active" data-season="summer" type="button" title="夏风季">夏</button>
+                <button class="wx-pill" data-season="autumn" type="button" title="秋枫季">秋</button>
+                <button class="wx-pill" data-season="winter" type="button" title="冬雪季">冬</button>
+              </div>
+              <div class="sky-sec-lbl">天气</div>
+              <div class="wx-row" id="weather-list">
+                <button class="wx-ico-btn active" data-weather="clear" type="button" title="晴空微风 · 月夜流星">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4" fill="rgba(236,162,92,0.28)"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M18 6l-1.4 1.4M7.4 16.6 6 18"/></svg>
+                  <span>晴</span>
+                </button>
+                <button class="wx-ico-btn" data-weather="rain" type="button" title="温柔太阳雨 · 跨海彩虹">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.8 14h10.4a3.4 3.4 0 0 0 .3-6.8 4.6 4.6 0 0 0-8.8-1A3.6 3.6 0 0 0 6.8 14Z" fill="rgba(146,192,228,0.28)"/><path d="M8.5 17.2l-.9 2.3M12.5 17.2l-.9 2.3M16.5 17.2l-.9 2.3"/></svg>
+                  <span>雨</span>
+                </button>
+                <button class="wx-ico-btn" data-weather="petals" type="button" title="浪漫樱花雨 · 花瓣漫舞">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2" fill="rgba(232,146,162,0.45)"/><path d="M12 5c1.9 2 1.9 4.3 0 5-1.9-.7-1.9-3 0-5Zm0 14c-1.9-2-1.9-4.3 0-5 1.9.7 1.9 3 0 5ZM5 12c2-1.9 4.3-1.9 5 0-.7 1.9-3 1.9-5 0Zm14 0c-2 1.9-4.3 1.9-5 0 .7-1.9 3-1.9 5 0Z" fill="rgba(242,174,186,0.28)"/></svg>
+                  <span>樱</span>
+                </button>
+                <button class="wx-ico-btn" data-weather="leaves" type="button" title="金秋落叶雨 · 枫叶翩跹">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18.2 5.8C11.6 5.8 6.4 9.8 6.4 16c0 .8.2 1.5.5 2.1 5.8.2 11.3-4.3 11.3-12.3Z" fill="rgba(218,128,76,0.28)"/><path d="M5.8 18.8c2.6-2.8 5.6-5.4 9.2-7.8"/></svg>
+                  <span>枫</span>
+                </button>
+                <button class="wx-ico-btn" data-weather="snow" type="button" title="童话飘雪夜 · 静谧初雪">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M12 4v16M5 8l14 8M19 8 5 16M10.2 5.8 12 7.3l1.8-1.5M10.2 18.2 12 16.7l1.8 1.5"/></svg>
+                  <span>雪</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ② 拍立得明信片暗房（手绘复古相机） -->
+          <button id="btn-photo" class="tool" type="button" title="拍立得明信片暗房工坊 (P)" aria-label="拍立得暗房">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4.5 8.5A2.5 2.5 0 0 1 7 6h2l1.4-1.8h3.2L15 6h2a2.5 2.5 0 0 1 2.5 2.5v8A2.5 2.5 0 0 1 17 19H7a2.5 2.5 0 0 1-2.5-2.5v-8Z" fill="rgba(232,184,138,0.22)"/>
+              <circle cx="12" cy="12.5" r="3.4"/>
+              <circle cx="16.8" cy="8.7" r="0.8" fill="currentColor" stroke="none"/>
+            </svg>
+          </button>
+
+          <!-- ③ 声音与白噪音（手绘音符） -->
+          <div class="world-wrap">
+            <button id="btn-sound" class="tool on" type="button" title="调节环境白噪音与建造音效" aria-label="声音设置">
+              <svg class="ico-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9.5 17.5V7.2l9-2v10.1"/>
+                <circle cx="7.2" cy="17.6" r="2.3" fill="rgba(216,132,76,0.28)"/>
+                <circle cx="16.2" cy="15.4" r="2.3" fill="rgba(216,132,76,0.28)"/>
+              </svg>
+              <svg class="ico-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9.5 17.5V7.2l9-2v6.6"/>
+                <circle cx="7.2" cy="17.6" r="2.3"/>
+                <path d="M4.5 4.5 19.5 19.5"/>
+              </svg>
+            </button>
+            <div id="sound-menu" class="world-menu sound-menu hidden" role="menu">
+              <div class="wm-status">声音调节</div>
+              <label class="vol-row">
+                <span class="vol-lbl"><span>环境白噪音</span><span id="val-vol-amb">100%</span></span>
+                <input id="rng-vol-amb" class="vol-slider" type="range" min="0" max="200" step="5" value="100" />
+              </label>
+              <label class="vol-row">
+                <span class="vol-lbl"><span>建造音效</span><span id="val-vol-sfx">100%</span></span>
+                <input id="rng-vol-sfx" class="vol-slider" type="range" min="0" max="200" step="5" value="100" />
+              </label>
+              <div class="snd-btn-row">
+                <button id="btn-piano-toggle" class="snd-chip on" type="button" title="切换海风中的真钢琴与竖琴散音">海风钢琴 · 开</button>
+                <button id="btn-mute-toggle" class="snd-chip" type="button">全部静音</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ④ 浮岛罗盘菜单（彻底瘦身为 4 项极简入口：环绕 / 隐藏界面 / 漂流瓶与分享 / 回到封面） -->
+          <div class="world-wrap">
+            <button id="btn-world" class="tool" type="button" title="浮岛罗盘" aria-label="浮岛菜单">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="8.2" fill="rgba(232,184,138,0.18)"/>
+                <polygon points="15.2,8.8 13.4,13.4 8.8,15.2 10.6,10.6" fill="rgba(208,122,72,0.34)"/>
+                <circle cx="12" cy="12" r="0.9" fill="currentColor" stroke="none"/>
+              </svg>
+            </button>
+            <div id="world-menu" class="world-menu hidden" role="menu">
+              <div class="wm-status" id="wm-status">已自动保存</div>
+              <button id="btn-open-guide" class="wm-item" type="button">登岛指南 · 图文手册</button>
+              <button id="btn-replay-guide" class="wm-item" type="button">重新体验新手引导</button>
+              <button id="btn-rotate" class="wm-item wm-toggle" type="button">
+                <span>自动环绕观光</span>
+                <span class="wm-pill-state" id="rotate-state">关</span>
+              </button>
+              <button id="btn-zen-mode" class="wm-item wm-toggle" type="button">
+                <span>纯净观光</span>
+                <span class="wm-pill-state">H</span>
+              </button>
+              <button id="btn-quality-cycle" class="wm-item wm-toggle" type="button" title="切换画面品质（手机默认流畅省电）">
+                <span>画面品质</span>
+                <span class="wm-pill-state" id="quality-state">均衡</span>
+              </button>
+              <button id="btn-lang-toggle" class="wm-item wm-toggle" type="button" title="Switch Chinese / English">
+                <span>语言 / Lang</span>
+                <span class="wm-pill-state" id="lang-state">中文</span>
+              </button>
+              <button id="btn-open-bottle" class="wm-item" type="button">漂流瓶与分享</button>
+              <div class="wm-sep"></div>
+              <button id="btn-return-title" class="wm-item" type="button">回到封面 · 管理浮岛</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="hint"></div>
+    </div>
+    <div id="photo-ui" class="hidden">
+      <!-- 实时画幅取景框 + 三分九宫格（pointer-events: none，不挡任何镜头拖拽） -->
+      <div class="cam-frame-layer" id="cam-frame-layer" aria-hidden="true">
+        <div class="cam-frame-box" id="cam-frame-box">
+          <span class="cam-corner tl"></span>
+          <span class="cam-corner tr"></span>
+          <span class="cam-corner bl"></span>
+          <span class="cam-corner br"></span>
+          <div class="cam-grid hidden" id="cam-grid">
+            <span class="cg-v1"></span><span class="cg-v2"></span>
+            <span class="cg-h1"></span><span class="cg-h2"></span>
+          </div>
+          <span class="cam-frame-tag" id="cam-frame-tag">3:4 · 50mm</span>
+        </div>
+      </div>
+
+      <!-- 右侧复古相机调参面板（可折叠，实时生效） -->
+      <aside class="cam-rail" id="cam-rail" aria-label="相机参数">
+        <div class="cam-rail-head">
+          <span>取景器参数</span>
+          <button id="btn-cam-rail-toggle" class="cam-rail-min" type="button" title="折叠 / 展开参数">收起</button>
+        </div>
+        <div class="cam-rail-body">
+          <div class="cam-sec">
+            <div class="cam-sec-row">
+              <span>镜头焦段</span>
+              <em id="cam-fov-val">50mm</em>
+            </div>
+            <input id="cam-fov-slider" type="range" min="24" max="62" step="1" value="40" />
+          </div>
+          <div class="cam-sec">
+            <div class="cam-sec-row">
+              <span>移轴景深</span>
+              <em id="cam-tilt-val">40%</em>
+            </div>
+            <input id="cam-tilt-slider" type="range" min="0" max="100" step="5" value="40" />
+          </div>
+          <div class="cam-sec">
+            <span class="cam-sec-lbl">实时胶片滤镜</span>
+            <div class="cam-filter-grid" id="photo-filter-bar">
+              <button class="pf-pill active" data-filter="normal" type="button">原画</button>
+              <button class="pf-pill" data-filter="fuji" type="button">富士清透</button>
+              <button class="pf-pill" data-filter="kodak" type="button">柯达暖金</button>
+              <button class="pf-pill" data-filter="moonlight" type="button">月夜冷调</button>
+              <button class="pf-pill" data-filter="sakura" type="button">粉樱柔光</button>
+            </div>
+          </div>
+          <div class="cam-sec">
+            <span class="cam-sec-lbl">现场光影</span>
+            <div class="cam-time-row" id="cam-time-row">
+              <button class="cam-tbtn" data-cam-preset="morning" type="button">晨</button>
+              <button class="cam-tbtn" data-cam-preset="afternoon" type="button">午</button>
+              <button class="cam-tbtn" data-cam-preset="golden" type="button">昏</button>
+              <button class="cam-tbtn" data-cam-preset="night" type="button">夜</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 底部复古机械快门与画幅栏 -->
+      <div class="cam-dock">
+        <div class="cam-dock-group">
+          <div class="cam-aspect-pills" id="cam-aspect-bar" role="group" aria-label="画幅比例">
+            <button class="cam-ap-btn active" data-aspect="3:4" type="button">3:4</button>
+            <button class="cam-ap-btn" data-aspect="16:9" type="button">16:9</button>
+            <button class="cam-ap-btn" data-aspect="1:1" type="button">1:1</button>
+            <button class="cam-ap-btn" data-aspect="2.35:1" type="button">宽银幕</button>
+          </div>
+          <button id="btn-cam-grid" class="cam-mini-btn" type="button" title="开关三分构图九宫格">九宫格</button>
+          <button id="btn-cam-freeze" class="cam-mini-btn" type="button" title="定格当前动态瞬间">定格</button>
+        </div>
+
+        <button id="btn-shoot" class="cam-shutter" type="button" title="按下快门">
+          <span class="cam-shutter-core"></span>
+        </button>
+
+        <div class="cam-dock-group cam-dock-right">
+          <button id="btn-exit-photo" class="cam-mini-btn exit-btn" type="button" title="退出拍照模式 (ESC)">退出 · ESC</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1. 专属岛名与今日独白弹窗 -->
+    <div id="sanctuary-modal" class="mt-modal-backdrop hidden">
+      <div class="mt-modal">
+        <div class="mt-modal-head">
+          <h3>🪐 我的专属孤岛与今日独白</h3>
+          <button id="btn-close-sanctuary" class="mt-modal-close" type="button">✕</button>
+        </div>
+        <p class="mt-modal-desc">给这座浮岛起个名字，写下此刻的心情。</p>
+        <label class="mt-field">
+          <span>专属岛屿名称</span>
+          <input id="inp-island-title" type="text" maxlength="26" placeholder="例如：星野的避风港 · B612号孤岛" />
+        </label>
+        <label class="mt-field">
+          <span>岛主今日独白 / 心情签</span>
+          <textarea id="inp-island-motto" rows="2" maxlength="68" placeholder="例如：窗外在下雪，我在岛上盖了一间有壁炉的面包房。"></textarea>
+        </label>
+        <div class="mt-modal-actions">
+          <button id="btn-save-sanctuary" class="mt-btn primary" type="button">保存我的孤岛印记</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 海边漂流瓶 & 浮岛互通（海风邮局船票 + 精选明信片展厅） -->
+    <div id="bottle-modal" class="mt-modal-backdrop hidden">
+      <div class="mt-modal bottle-modal-box">
+        <div class="mt-modal-head bottle-head">
+          <div class="bottle-brand">
+            <h3>海边漂流瓶 · 浮岛互通</h3>
+          </div>
+          <button id="btn-close-bottle" class="mt-modal-close" type="button" aria-label="关闭">✕</button>
+        </div>
+
+        <div class="bottle-layout">
+          <!-- 左栏：实体船票风格（寄出 + 登岛） -->
+          <div class="bottle-ticket-col">
+            <div class="bottle-ticket">
+              <div class="bt-section">
+                <div class="bt-kicker">SHIP OUT · 寄出浮岛</div>
+                <strong class="bt-title">把此刻的小岛寄给朋友</strong>
+                <p class="bt-desc">生成直达船票或分享码，朋友随时可登岛散步。</p>
+                <div class="bt-btn-row">
+                  <button id="btn-copy-link" class="mt-btn primary" type="button">复制直达链接</button>
+                  <button id="btn-copy-code" class="mt-btn" type="button">复制分享码</button>
+                </div>
+              </div>
+
+              <div class="bottle-ticket-cut" aria-hidden="true"></div>
+
+              <div class="bt-section">
+                <div class="bt-kicker">BOARDING · 凭票拜访</div>
+                <strong class="bt-title">拜访朋友的浮岛</strong>
+                <div class="bottle-input-stack">
+                  <input id="inp-share-code" type="text" placeholder="粘贴分享码（FD-...）或分享链接" />
+                  <button id="btn-visit-code" class="mt-btn primary bt-full-btn" type="button">登船拜访</button>
+                </div>
+              </div>
+            </div>
+            <div class="bottle-submit-tip">
+              小红书带 <strong>#浮岛记 #我心中的小岛</strong> 投稿，入选将永久署名展陈
+            </div>
+          </div>
+
+          <!-- 右栏：精选漂流明信片展厅 -->
+          <div class="bottle-gallery-col">
+            <div class="bg-head">
+              <span class="bg-title">精选漂流展厅</span>
+              <span class="bg-issue">第一期 · 我心中的小岛</span>
+            </div>
+            <div id="bottle-list" class="bottle-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2.5 我的浮岛（3 卷多存档管理弹窗） -->
+    <div id="slots-modal" class="mt-modal-backdrop hidden">
+      <div class="mt-modal slots-modal-box">
+        <div class="mt-modal-head">
+          <h3>我的浮岛 · 三卷手账</h3>
+          <button id="btn-close-slots" class="mt-modal-close" type="button">✕</button>
+        </div>
+        <p class="mt-modal-desc">可独立留存三座浮岛。</p>
+        <div id="slots-grid" class="slots-grid"></div>
+      </div>
+    </div>
+
+    <!-- 3. 暗房成片工坊弹窗（双栏：左侧高清预览 + 右侧装裱/滤镜/题词） -->
+    <div id="polaroid-modal" class="mt-modal-backdrop hidden">
+      <div class="mt-modal darkroom-modal-box">
+        <div class="mt-modal-head darkroom-head">
+          <div class="dr-brand">
+            <h3>暗房成片工坊</h3>
+          </div>
+          <button id="btn-close-polaroid" class="mt-modal-close" type="button" aria-label="关闭">✕</button>
+        </div>
+        <div class="darkroom-layout">
+          <div class="polaroid-preview-wrap">
+            <img id="polaroid-preview-img" alt="成片预览" />
+          </div>
+          <div class="darkroom-controls">
+            <div class="dr-sec">
+              <span class="dr-lbl">出片样式</span>
+              <div class="dr-mode-tabs" id="dr-frame-tabs">
+                <button class="dr-tab active" data-frame="polaroid" type="button">拍立得明信片</button>
+                <button class="dr-tab" data-frame="clean" type="button">纯净无框原图</button>
+              </div>
+            </div>
+            <div class="dr-sec">
+              <span class="dr-lbl">胶片二次调色</span>
+              <div class="dr-filter-row" id="dr-filter-row">
+                <button class="dr-fpill" data-dr-filter="normal" type="button">原画</button>
+                <button class="dr-fpill" data-dr-filter="fuji" type="button">富士清透</button>
+                <button class="dr-fpill" data-dr-filter="kodak" type="button">柯达暖金</button>
+                <button class="dr-fpill" data-dr-filter="moonlight" type="button">月夜冷调</button>
+                <button class="dr-fpill" data-dr-filter="sakura" type="button">粉樱柔光</button>
+              </div>
+            </div>
+            <div class="dr-sec" id="dr-motto-sec">
+              <span class="dr-lbl">相纸手写题词</span>
+              <div class="dr-motto-row">
+                <input id="inp-polaroid-motto" type="text" maxlength="68" placeholder="在相纸下方写一句心情…" />
+                <button id="btn-refresh-polaroid" class="mt-btn" type="button">应用</button>
+              </div>
+            </div>
+            <div class="dr-actions">
+              <button id="btn-download-polaroid" class="mt-btn primary dr-full-btn" type="button">保存高清成片 (PNG)</button>
+              <div class="dr-sub-btns">
+                <button id="btn-polaroid-copy-code" class="mt-btn" type="button">复制浮岛分享码</button>
+                <button id="btn-continue-shoot" class="mt-btn" type="button">继续拍摄</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="flash"></div>
+    <script>
+      (function () {
+        function showBootErr(msg) {
+          var el = document.querySelector('#loading .loading-text');
+          if (el && el.dataset.err !== '1') {
+            el.dataset.err = '1';
+            el.textContent = '加载异常（请刷新或检查 WebGL）：' + msg;
+            el.style.letterSpacing = '0.02em';
+            el.style.padding = '0 16px';
+            el.style.textAlign = 'center';
+          }
+        }
+        window.addEventListener('error', function (e) {
+          if (e && e.message) showBootErr(e.message);
+        });
+        window.addEventListener('unhandledrejection', function (e) {
+          var r = e && e.reason;
+          showBootErr((r && r.message) ? r.message : String(r || 'Promise rejected'));
+        });
+      })();
+    </script>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
