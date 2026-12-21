@@ -15,19 +15,21 @@ export interface CurveSample {
   s: number;
 }
 
-/** Perpendicular distance from point `c` to the infinite line through `a` and `b`. */
-function perpDist(a: Pt2, c: Pt2, b: Pt2): number {
+/** Distance from point `c` to the clamped segment `a–b`. */
+function distToSegment(a: Pt2, c: Pt2, b: Pt2): number {
   const dx = b[0] - a[0];
   const dz = b[1] - a[1];
-  const len = Math.hypot(dx, dz);
-  if (len < 1e-6) return Math.hypot(c[0] - a[0], c[1] - a[1]);
-  return Math.abs((c[0] - a[0]) * dz - (c[1] - a[1]) * dx) / len;
+  const lenSq = dx * dx + dz * dz;
+  if (lenSq < 1e-12) return Math.hypot(c[0] - a[0], c[1] - a[1]);
+  const t = Math.max(0, Math.min(1, ((c[0] - a[0]) * dx + (c[1] - a[1]) * dz) / lenSq));
+  return Math.hypot(c[0] - (a[0] + dx * t), c[1] - (a[1] + dz * t));
 }
 
 /**
  * Sample a quadratic Bézier curve from `a` to `b` via control point `c`.
- * When `c` lies within `straightTol` of the straight line `a–b`, emits a
- * true 2-point straight segment; otherwise adaptively chooses segment count.
+ * When `c` lies close to segment `a–b`, emits strictly collinear subdivided
+ * points (no Bézier wobble, while preserving terrain conformity and junction
+ * curb clipping in `addConformalStrip`); otherwise adaptively subdivides.
  */
 export function roadQuadCurve(
   a: Pt2,
@@ -36,12 +38,17 @@ export function roadQuadCurve(
   minSegs = 6,
   straightTol = 0.14,
 ): Pt2[] {
-  const dev = perpDist(a, c, b);
-  if (dev <= straightTol) {
-    return [
-      [a[0], a[1]],
-      [b[0], b[1]],
-    ];
+  const chordLen = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const dev = distToSegment(a, c, b);
+  const tol = Math.min(straightTol, chordLen * 0.04);
+  if (dev <= tol) {
+    const segs = Math.max(1, minSegs);
+    const out: Pt2[] = [];
+    for (let i = 0; i <= segs; i++) {
+      const t = i / segs;
+      out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+    }
+    return out;
   }
   const segs = Math.max(minSegs, Math.min(12, Math.ceil(minSegs + dev * 3)));
   const out: Pt2[] = [];

@@ -6,11 +6,34 @@ const vite = await createServer({ configFile: false, server: { middlewareMode: t
 after(() => vite.close());
 const { roadQuadCurve, sampleSmoothPolyline } = await vite.ssrLoadModule('/src/world/roadCurve.ts');
 
-test('nearly collinear road branches snap cleanly to a 2-point straight segment', () => {
-  const pts = roadQuadCurve([0, 0], [2.5, 0.08], [5, 0]);
-  assert.equal(pts.length, 2);
+test('nearly collinear road branches snap to strictly collinear subdivided points', () => {
+  const pts = roadQuadCurve([0, 0], [2.5, 0.08], [5, 0], 6);
+  assert.equal(pts.length, 7);
   assert.deepEqual(pts[0], [0, 0]);
-  assert.deepEqual(pts[1], [5, 0]);
+  assert.deepEqual(pts[pts.length - 1], [5, 0]);
+  for (const [, z] of pts) {
+    assert.ok(Math.abs(z) < 1e-9, `expected strictly collinear point, got z=${z}`);
+  }
+  const spoke = roadQuadCurve([0, 0], [1.6, 0], [3.2, 0], 3);
+  assert.equal(spoke.length, 4);
+  for (const [, z] of spoke) {
+    assert.ok(Math.abs(z) < 1e-9);
+  }
+});
+
+test('collinear overshoot control points are not snapped straight', () => {
+  const pts = roadQuadCurve([0, 0], [5, 0], [1, 0], 6);
+  assert.ok(pts.length > 7, `expected overshoot curve to subdivide, got ${pts.length}`);
+  assert.ok(pts.some(([x]) => x > 1.5), 'expected curve to bend outward toward overshoot control point');
+});
+
+test('sampleSmoothPolyline handles duplicates and 180-degree reversals without NaN', () => {
+  const samples = sampleSmoothPolyline([[0, 0], [0, 0], [1, 0], [0, 0]], 0.4, 0.1);
+  assert.ok(samples.length > 0);
+  for (const s of samples) {
+    assert.ok(Number.isFinite(s.x) && Number.isFinite(s.z));
+    assert.ok(Math.abs(Math.hypot(s.tx, s.tz) - 1) < 1e-6);
+  }
 });
 
 test('curved road branches subdivide adaptively based on bend deviation', () => {

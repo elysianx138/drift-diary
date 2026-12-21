@@ -35,7 +35,8 @@ test('sizing-field relaxation keeps all quads non-inverted and improves area/edg
       signed += c.cx[i] * c.cz[j] - c.cx[j] * c.cz[i];
       edges.push(Math.hypot(c.cx[j] - c.cx[i], c.cz[j] - c.cz[i]));
     }
-    const area = Math.abs(signed) * 0.5;
+    assert.ok(signed > 0, `cell ${id} should preserve CCW winding, got signed=${signed}`);
+    const area = signed * 0.5;
     assert.ok(area > 1.5, `cell ${id} collapsed to area ${area}`);
     if (n === 4) v4Areas.push(area);
   }
