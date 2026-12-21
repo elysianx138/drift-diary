@@ -682,7 +682,7 @@ function enterDreamIsland(dreamSave: SaveData, bannerLabel: string): void {
     game.select(null);
     game.setTool('select');
     if (input) input.photo = true;
-    game.loadSaveRuntime(dreamSave);
+    game.enterDreamVisit(dreamSave, islandSeed, atmos.name);
     if (dreamSave.preset && PRESETS[dreamSave.preset]) {
       atmos.set(dreamSave.preset);
       game.life.preset = dreamSave.preset;
@@ -702,10 +702,10 @@ function returnHomeIsland(): void {
   playVoyageTransition(tr('正扬帆返回我的浮岛…', 'Sailing back to your island…'), () => {
     if (!game) return;
     homeBackupSave = null;
-    game.loadSaveRuntime(back);
-    if (back.preset && PRESETS[back.preset]) {
-      atmos.set(back.preset);
-      game.life.preset = back.preset;
+    const restored = game.returnFromDreamVisit() ?? back;
+    if (restored.preset && PRESETS[restored.preset]) {
+      atmos.set(restored.preset);
+      game.life.preset = restored.preset;
     }
     savingSuspended = false;
     document.body.classList.remove('in-dream');
