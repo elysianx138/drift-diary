@@ -489,6 +489,14 @@
         </div>
         <p class="mt-modal-desc">可独立留存三座浮岛。</p>
         <div id="slots-grid" class="slots-grid"></div>
+        <div id="slots-backup-bar" style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(120,104,88,0.18);display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="btn-export-backup" class="slot-mini" type="button">导出本地备份</button>
+            <button id="btn-import-backup" class="slot-mini" type="button">恢复本地备份</button>
+            <input id="input-import-backup" type="file" accept=".json,application/json" style="display:none" />
+          </div>
+          <span id="slots-backup-note" style="font-size:12px;opacity:0.78;">备份为本机 JSON 文件，不会自动云同步；清理浏览器数据或换设备需手动重新导入，恢复会替换当前本地进度。</span>
+        </div>
       </div>
     </div>
 
