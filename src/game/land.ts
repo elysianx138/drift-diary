@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Rng } from '../core/rng';
 import { heightAt, type Terrain } from '../world/terrain';
 import { unblockOwner, type RoadKind } from '../world/layout';
-import { GRID, land, MAX_LAND_ELEV, type LandSurface, type Rect } from '../world/land';
+import { GRID, land, MAX_LAND_ELEV, type LandSurface, type MeadowKind, type WaterKind, type Rect } from '../world/land';
 import { sound } from '../core/audio';
 import { tr } from '../core/i18n';
 import { scatterPlants } from '../world/island';
@@ -35,6 +35,8 @@ export interface LandStroke {
   elevAfter: [number, number][];
   surfBefore: [number, LandSurface][];
   surfAfter: [number, LandSurface][];
+  waterBefore: [number, WaterKind][];
+  meadowBefore: [number, MeadowKind][];
   seed: number;
   area: Rect;
   /** 本次擦地时沉入海里的树、花丛、池塘（撤销时放回来） */
@@ -230,6 +232,8 @@ export class LandSystem {
       elevAfter: [],
       surfBefore: [],
       surfAfter: [],
+      waterBefore: [],
+      meadowBefore: [],
       seed: Math.floor(this.rng.next() * 1e9),
       area: { x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity },
       swept: [],
@@ -332,9 +336,13 @@ export class LandSystem {
       }
       const prevE = land.elevOf(v);
       const prevS = land.surfaceOf(v);
+      const prevW = land.waterOf(v);
+      const prevM = land.meadowOf(v);
       const r = land.set([], [v]);
       if (!r) return;
       s.remove.push(v);
+      if (prevW) s.waterBefore.push([v, prevW]);
+      if (prevM) s.meadowBefore.push([v, prevM]);
       if (prevE > 0) {
         s.elevBefore.push([v, prevE]);
         s.elevAfter.push([v, 0]);
@@ -400,6 +408,8 @@ export class LandSystem {
       elevAfter: [],
       surfBefore: [],
       surfAfter: [],
+      waterBefore: [],
+      meadowBefore: [],
       seed: Math.floor(this.rng.next() * 1e9),
       area: cellsRect(add, 17),
       swept: [],
@@ -426,6 +436,8 @@ export class LandSystem {
       elevAfter: [],
       surfBefore: [],
       surfAfter: [],
+      waterBefore: [],
+      meadowBefore: [],
       seed: Math.floor(this.rng.next() * 1e9),
       area: cellsRect(list, 17),
       swept: [],
@@ -433,6 +445,16 @@ export class LandSystem {
       grown: [],
       decorated: false,
     };
+    if (erase) {
+      for (const v of list) {
+        const e = land.elevOf(v), surface = land.surfaceOf(v);
+        const water = land.waterOf(v), meadow = land.meadowOf(v);
+        if (e) s.elevBefore.push([v, e]);
+        if (surface !== 'grass') s.surfBefore.push([v, surface]);
+        if (water) s.waterBefore.push([v, water]);
+        if (meadow) s.meadowBefore.push([v, meadow]);
+      }
+    }
     this.applyStroke(s, animate);
     this.h.pushCmd({
       do: () => this.applyStroke(s, animate),
@@ -475,6 +497,8 @@ export class LandSystem {
     this.undecorateStroke(s, animate);
     const r1 = land.set(s.remove, s.add);
     const r2 = s.elevBefore.length || s.surfBefore.length ? land.setProps(s.elevBefore, s.surfBefore) : null;
+    if (s.waterBefore.length) land.setWater(s.waterBefore);
+    if (s.meadowBefore.length) land.setMeadow(s.meadowBefore);
     const r = r1 && r2 ? mergeRect(r1, r2) : r1 ?? r2;
     if (r) {
       this.h.ground.commit([r], animate);

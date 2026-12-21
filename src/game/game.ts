@@ -148,7 +148,7 @@ export class Game {
       camDist: () => o.rig.dist,
       onChanged: () => {
         this.waterways.rebuild();
-        if (land.meadow.size) this.meadows.rebuild();
+        this.meadows.rebuild();
         o.onLandChanged();
       },
     });
