@@ -3,6 +3,8 @@ import { initialLand, ISLAND_SEED } from '../world/island';
 import { tr } from '../core/i18n';
 import type { RoadKind } from '../world/layout';
 import type { EntityState } from './entities';
+import { SaveStorage, type SlotRead } from './saveStorage';
+import { parseSave } from './saveValidation';
 
 // ---------------------------------------------------------------------------
 // 多浮岛存档与读档（支持 3 个独立浮岛存档槽 + 自动实景缩略图 + 100% 兼容旧版单槽存档）：
@@ -65,6 +67,7 @@ export interface SlotMeta {
 export interface SlotSummary {
   slot: number;
   empty: boolean;
+  unavailable?: boolean;
   active: boolean;
   title: string;
   motto: string;
@@ -94,12 +97,13 @@ export function getActiveSlot(): number {
   return 0;
 }
 
-export function setActiveSlot(slot: number): void {
+export function setActiveSlot(slot: number): boolean {
   const s = Math.max(0, Math.min(SLOT_COUNT - 1, Math.floor(slot)));
   try {
     localStorage.setItem(ACTIVE_SLOT_KEY, String(s));
+    return true;
   } catch {
-    // 忽略
+    return false;
   }
 }
 
@@ -142,61 +146,44 @@ export function writeSlotMeta(slot: number, patch: Partial<SlotMeta>): void {
   writeAllMeta(all);
 }
 
+const saveStorage = new SaveStorage<SaveData>(() => localStorage, parseSave);
+
+export function readSaveStatus(slot?: number): SlotRead<SaveData> {
+  return saveStorage.read(SLOT_KEYS[clampSlot(slot)]);
+}
+
+export function saveBaseline(slot?: number): string | null | undefined {
+  return saveStorage.baseline(SLOT_KEYS[clampSlot(slot)]);
+}
+
 export function readSave(slot?: number): SaveData | null {
-  try {
-    const raw = localStorage.getItem(SLOT_KEYS[clampSlot(slot)]);
-    if (!raw) return null;
-    const d = JSON.parse(raw) as Partial<SaveData>;
-    if (!d || d.version !== SAVE_VERSION) return null;
-    if (typeof d.islandSeed !== 'number' || !Array.isArray(d.landAdd) || !Array.isArray(d.landRemove)) return null;
-    if (!Array.isArray(d.blocks) || !Array.isArray(d.roads) || !Array.isArray(d.entities)) return null;
-    return {
-      version: 1,
-      islandSeed: d.islandSeed,
-      preset: typeof d.preset === 'string' ? d.preset : 'afternoon',
-      season: typeof d.season === 'string' ? d.season : undefined,
-      weather: typeof d.weather === 'string' ? d.weather : undefined,
-      title: typeof d.title === 'string' ? d.title : undefined,
-      motto: typeof d.motto === 'string' ? d.motto : undefined,
-      landAdd: d.landAdd,
-      landRemove: d.landRemove,
-      landElev: Array.isArray(d.landElev) ? d.landElev : undefined,
-      landSurf: Array.isArray(d.landSurf) ? d.landSurf : undefined,
-      landWater: Array.isArray(d.landWater) ? d.landWater : undefined,
-      landMeadow: Array.isArray(d.landMeadow) ? d.landMeadow : undefined,
-      blocks: d.blocks,
-      roads: d.roads,
-      entities: d.entities,
-    };
-  } catch {
-    return null;
-  }
+  const state = readSaveStatus(slot);
+  return state.kind === 'valid' ? state.data : null;
 }
 
 export function writeSave(data: SaveData, slot?: number): boolean {
   const s = clampSlot(slot);
-  try {
-    localStorage.setItem(SLOT_KEYS[s], JSON.stringify(data));
+  if (saveStorage.write(SLOT_KEYS[s], data)) {
     writeSlotMeta(s, {
       title: data.title,
       season: data.season ?? 'summer',
     });
     return true;
-  } catch {
-    return false;
   }
+  return false;
 }
 
-export function clearSave(slot?: number): void {
+export function clearSave(slot?: number): boolean {
   const s = clampSlot(slot);
+  if (!saveStorage.clear(SLOT_KEYS[s])) return false;
   try {
-    localStorage.removeItem(SLOT_KEYS[s]);
     const all = readAllMeta();
     delete all[s];
     writeAllMeta(all);
   } catch {
     // 忽略无存储权限的环境
   }
+  return true;
 }
 
 export function listSlotSummaries(): SlotSummary[] {
@@ -204,12 +191,14 @@ export function listSlotSummaries(): SlotSummary[] {
   const metaAll = readAllMeta();
   const out: SlotSummary[] = [];
   for (let i = 0; i < SLOT_COUNT; i++) {
-    const save = readSave(i);
+    const state = readSaveStatus(i);
+    const save = state.kind === 'valid' ? state.data : null;
     const meta = metaAll[i];
     if (!save) {
       out.push({
         slot: i,
         empty: true,
+        unavailable: state.kind !== 'empty',
         active: i === active,
         title: tr(`浮岛手账 · 第 ${i + 1} 卷`, `Island Journal · Slot ${i + 1}`),
         motto: tr('一片尚未落笔的蔚蓝海域，等待新的故事。', 'An uncharted blue bay waiting for a new story.'),
