@@ -4,6 +4,7 @@ import { tr } from '../core/i18n';
 import type { RoadKind } from '../world/layout';
 import type { EntityState } from './entities';
 import { SaveStorage, type SlotRead } from './saveStorage';
+import { parseSave } from './saveValidation';
 
 // ---------------------------------------------------------------------------
 // 多浮岛存档与读档（支持 3 个独立浮岛存档槽 + 自动实景缩略图 + 100% 兼容旧版单槽存档）：
@@ -143,35 +144,6 @@ export function writeSlotMeta(slot: number, patch: Partial<SlotMeta>): void {
   const all = readAllMeta();
   all[s] = { ...(all[s] ?? {}), ...patch, updatedAt: Date.now() };
   writeAllMeta(all);
-}
-
-function parseSave(raw: string): SaveData | null {
-  try {
-    const d = JSON.parse(raw) as Partial<SaveData>;
-    if (!d || d.version !== SAVE_VERSION) return null;
-    if (typeof d.islandSeed !== 'number' || !Array.isArray(d.landAdd) || !Array.isArray(d.landRemove)) return null;
-    if (!Array.isArray(d.blocks) || !Array.isArray(d.roads) || !Array.isArray(d.entities)) return null;
-    return {
-      version: 1,
-      islandSeed: d.islandSeed,
-      preset: typeof d.preset === 'string' ? d.preset : 'afternoon',
-      season: typeof d.season === 'string' ? d.season : undefined,
-      weather: typeof d.weather === 'string' ? d.weather : undefined,
-      title: typeof d.title === 'string' ? d.title : undefined,
-      motto: typeof d.motto === 'string' ? d.motto : undefined,
-      landAdd: d.landAdd,
-      landRemove: d.landRemove,
-      landElev: Array.isArray(d.landElev) ? d.landElev : undefined,
-      landSurf: Array.isArray(d.landSurf) ? d.landSurf : undefined,
-      landWater: Array.isArray(d.landWater) ? d.landWater : undefined,
-      landMeadow: Array.isArray(d.landMeadow) ? d.landMeadow : undefined,
-      blocks: d.blocks,
-      roads: d.roads,
-      entities: d.entities,
-    };
-  } catch {
-    return null;
-  }
 }
 
 const saveStorage = new SaveStorage<SaveData>(() => localStorage, parseSave);
