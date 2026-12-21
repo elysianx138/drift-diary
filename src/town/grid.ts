@@ -292,10 +292,41 @@ export class Grid {
       }
     }
 
-    // 4. 松弛：每个四边形把四个角往「最贴合的正方形」上拉；区块交界处的点不动
+    // 4. 松弛：带均匀尺寸场（sizing field）的正方形拟合 + 轻量拉普拉斯平滑
+    //    - 保留区块交界处顶点固定，确保相邻区块无缝拼接且现有存档格子 ID 100% 兼容
+    //    - 将每个四边形拟合正方形的半径向区块平均目标半径收敛，显著降低「一个大一个小」的面积方差
     const ids = [...pos.keys()];
     const force = new Map<number, [number, number]>();
-    for (const v of ids) force.set(v, [0, 0]);
+    const nbrs = new Map<number, Set<number>>();
+    for (const v of ids) {
+      force.set(v, [0, 0]);
+      nbrs.set(v, new Set());
+    }
+    let sumR = 0;
+    let cntR = 0;
+    for (const corners of quads.values()) {
+      let ox = 0;
+      let oz = 0;
+      for (let i = 0; i < 4; i++) {
+        const a = corners[i];
+        const b = corners[(i + 1) % 4];
+        nbrs.get(a)!.add(b);
+        nbrs.get(b)!.add(a);
+        const p = pos.get(a)!;
+        ox += p[0];
+        oz += p[1];
+      }
+      ox /= 4;
+      oz /= 4;
+      for (const v of corners) {
+        const p = pos.get(v)!;
+        sumR += Math.hypot(p[0] - ox, p[1] - oz);
+        cntR++;
+      }
+    }
+    const targetR = cntR > 0 ? sumR / cntR : SPACING * 0.36;
+    const SIZING_BLEND = 0.5;
+    const LAPLACIAN_WEIGHT = 0.2;
     for (let it = 0; it < RELAX; it++) {
       for (const f of force.values()) {
         f[0] = 0;
@@ -327,6 +358,12 @@ export class Grid {
         }
         sx /= 4;
         sz /= 4;
+        const r = Math.hypot(sx, sz);
+        if (r > 1e-4) {
+          const scale = (r + (targetR - r) * SIZING_BLEND) / r;
+          sx *= scale;
+          sz *= scale;
+        }
         for (let i = 0; i < 4; i++) {
           let rx = sx;
           let rz = sz;
@@ -340,6 +377,22 @@ export class Grid {
           f[0] += ox + rx - p[0];
           f[1] += oz + rz - p[1];
         }
+      }
+      for (const v of ids) {
+        if (fixed.has(v)) continue;
+        const ns = nbrs.get(v)!;
+        if (!ns.size) continue;
+        let ax = 0;
+        let az = 0;
+        for (const u of ns) {
+          const pu = pos.get(u)!;
+          ax += pu[0];
+          az += pu[1];
+        }
+        const p = pos.get(v)!;
+        const f = force.get(v)!;
+        f[0] += (ax / ns.size - p[0]) * LAPLACIAN_WEIGHT;
+        f[1] += (az / ns.size - p[1]) * LAPLACIAN_WEIGHT;
       }
       for (const v of ids) {
         if (fixed.has(v)) continue;

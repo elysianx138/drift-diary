@@ -7,6 +7,7 @@ import { slabGeometry, alignToGround, PATH_STONES } from '../build/stones';
 import { lampPost, rusticLampPost, modernLampPost, bollardLamp, bench, rusticFence, signPost, roadPlanter, busStopSign, crate } from '../build/props';
 import { heightAt, normalAt } from './terrain';
 import { distToSegment, NO_PATH, paths, type RoadKind } from './layout';
+import { roadQuadCurve, sampleSmoothPolyline } from './roadCurve';
 import { GRID, land, tileKey, waterLevelForElev, type Rect } from './land';
 import { smoothstep } from '../core/noise';
 import { lightPool } from '../game/entities';
@@ -86,28 +87,9 @@ function disposeGroup(g: THREE.Group): void {
   });
 }
 
-/** 沿折线等距采样（返回点 + 单位切线） */
+/** 沿折线等距采样（返回点 + 平滑插值的单位切线） */
 function samplePolyline(pts: [number, number][], step: number, startOff = 0): { x: number; z: number; tx: number; tz: number; s: number }[] {
-  const out: { x: number; z: number; tx: number; tz: number; s: number }[] = [];
-  let acc = 0;
-  let next = startOff;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const [ax, az] = pts[i];
-    const [bx, bz] = pts[i + 1];
-    const dx = bx - ax;
-    const dz = bz - az;
-    const len = Math.hypot(dx, dz);
-    if (len < 1e-4) continue;
-    const tx = dx / len;
-    const tz = dz / len;
-    while (next <= acc + len + 1e-5) {
-      const d = Math.max(0, next - acc);
-      out.push({ x: ax + tx * d, z: az + tz * d, tx, tz, s: next });
-      next += step;
-    }
-    acc += len;
-  }
-  return out;
+  return sampleSmoothPolyline(pts, step, startOff);
 }
 
 /** 折线总长度 */
@@ -117,15 +99,9 @@ function polyLength(pts: [number, number][]): number {
   return l;
 }
 
-/** 二次贝塞尔曲线采样 */
+/** 二次贝塞尔曲线采样（近直线自动拉直，弯道按偏离度自适应细分） */
 function quadCurve(a: [number, number], c: [number, number], b: [number, number], segs = 5): [number, number][] {
-  const out: [number, number][] = [];
-  for (let i = 0; i <= segs; i++) {
-    const t = i / segs;
-    const u = 1 - t;
-    out.push([u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]]);
-  }
-  return out;
+  return roadQuadCurve(a, c, b, segs);
 }
 
 /** 构造一条贴地的彩色带状网格（写入 GeoBuilder，法线朝上） */
