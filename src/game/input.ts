@@ -62,7 +62,8 @@ export class Input {
     });
     dom.addEventListener('wheel', this.onWheel, { passive: false });
     dom.addEventListener('contextmenu', (e) => e.preventDefault());
-    window.addEventListener('keydown', this.onKey);
+    // Capture before modal handlers close themselves on Escape.
+    window.addEventListener('keydown', this.onKey, { capture: true });
     window.addEventListener('blur', () => this.cancelPress());
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.cancelPress();
@@ -422,11 +423,11 @@ export class Input {
     } else if (p.mode === 'road') {
       this.game.endRoad(e.type === 'pointercancel');
     } else if (p.mode === 'water') {
-      this.game.endWater();
+      this.game.endWater(e.type === 'pointercancel');
     } else if (p.mode === 'flower') {
-      this.game.endFlowerBrush();
+      this.game.endFlowerBrush(e.type === 'pointercancel');
     } else if (p.mode === 'forest') {
-      this.game.endForestBrush();
+      this.game.endForestBrush(e.type === 'pointercancel');
     } else if (p.mode === 'block') {
       this.game.blocks.endSweep();
     } else if (p.mode === 'drag') {
@@ -458,9 +459,9 @@ export class Input {
     if (!p) return;
     if (p.mode === 'land') this.game.endLand(true);
     if (p.mode === 'road') this.game.endRoad(true);
-    if (p.mode === 'water') this.game.endWater();
-    if (p.mode === 'flower') this.game.endFlowerBrush();
-    if (p.mode === 'forest') this.game.endForestBrush();
+    if (p.mode === 'water') this.game.endWater(true);
+    if (p.mode === 'flower') this.game.endFlowerBrush(true);
+    if (p.mode === 'forest') this.game.endForestBrush(true);
     if (p.mode === 'block') this.game.blocks.endSweep();
     if (p.mode === 'drag') this.game.endDrag(true);
     if (p.mode === 'pan') this.rig.endPan(1);
@@ -559,9 +560,9 @@ export class Input {
   back(): void {
     if (this.game.land.active) return this.game.endLand(true);
     if (this.game.roads.active) return this.game.endRoad(true);
-    if (this.game.waterBrush.active) return this.game.endWater();
-    if (this.game.flowerBrush.active) return this.game.endFlowerBrush();
-    if (this.game.forestBrush.active) return this.game.endForestBrush();
+    if (this.game.waterBrush.active) return this.game.endWater(true);
+    if (this.game.flowerBrush.active) return this.game.endFlowerBrush(true);
+    if (this.game.forestBrush.active) return this.game.endForestBrush(true);
     if (this.game.relocating) return this.game.cancelRelocate();
     if (this.game.dragging) return this.game.endDrag(true);
     if (this.game.selected) return this.game.select(null);
@@ -602,7 +603,9 @@ export class Input {
   };
 
   private onKey = (e: KeyboardEvent): void => {
-    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+    const target = e.target;
+    if (target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select, [contenteditable="true"]'))) return;
+    if ([...document.querySelectorAll<HTMLElement>('.mt-modal-backdrop:not(.hidden)')].some((modal) => modal.getClientRects().length > 0)) return;
     const k = e.key.toLowerCase();
     const mod = e.ctrlKey || e.metaKey;
     if (!mod) {

@@ -189,21 +189,23 @@ export class FlowerBrushSystem {
     sound.playMeadowPaint(a.erase);
   }
 
-  end(): void {
+  end(cancel = false): void {
     const a = this.stroke;
     if (!a) return;
     this.stroke = null;
     if (!a.changes.length) return;
     const changes = a.changes;
+    const undo = () => {
+      const r = land.setMeadow(changes.map((c) => [c.v, c.before]));
+      this.h.onMeadowChanged(r);
+    };
+    if (cancel) { undo(); return; }
     this.h.pushCmd({
       do: () => {
         const r = land.setMeadow(changes.map((c) => [c.v, c.after]));
         this.h.onMeadowChanged(r);
       },
-      undo: () => {
-        const r = land.setMeadow(changes.map((c) => [c.v, c.before]));
-        this.h.onMeadowChanged(r);
-      },
+      undo,
     });
   }
 }

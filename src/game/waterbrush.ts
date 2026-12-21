@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { heightAt } from '../world/terrain';
-import { GRID, land, waterLevelForElev, type Rect, type WaterKind } from '../world/land';
+import { GRID, land, waterLevelForElev, type Rect, type WaterKind, type MeadowKind } from '../world/land';
 import { sound } from '../core/audio';
 import { tr } from '../core/i18n';
 import { GroundRing, RING_COLORS } from './visuals';
@@ -31,6 +31,7 @@ interface WaterChange {
   v: number;
   before: WaterKind | null;
   after: WaterKind | null;
+  meadowBefore: MeadowKind | null;
 }
 
 interface WaterStroke {
@@ -186,6 +187,7 @@ export class WaterBrushSystem {
     a.seen.add(v);
 
     const before = land.waterOf(v);
+    const meadowBefore = land.meadowOf(v);
     const after: WaterKind | null = a.erase ? null : this.brush;
     if (before === after) return;
 
@@ -220,18 +222,26 @@ export class WaterBrushSystem {
 
     const r = land.setWater([[v, after]]);
     if (!r) return;
-    a.stroke.changes.push({ v, before, after });
+    a.stroke.changes.push({ v, before, after, meadowBefore });
     this.h.ground.commit([r], true);
     this.h.onWaterChanged(r);
     sound.playWaterPaint(after, a.erase);
   }
 
-  end(): void {
+  end(cancel = false): void {
     const a = this.stroke;
     if (!a) return;
     this.stroke = null;
     const s = a.stroke;
     if (!s.changes.length) return;
+    const undo = () => {
+      const r = land.setWater(s.changes.map((c) => [c.v, c.before]));
+      land.setMeadow(s.changes.map((c) => [c.v, c.meadowBefore]));
+      if (r) this.h.ground.commit([r], true);
+      for (const e of s.swept) this.h.attach(e, true);
+      this.h.onWaterChanged(r);
+    };
+    if (cancel) { undo(); return; }
     this.h.pushCmd({
       do: () => {
         const r = land.setWater(s.changes.map((c) => [c.v, c.after]));
@@ -239,12 +249,7 @@ export class WaterBrushSystem {
         if (r) this.h.ground.commit([r], true);
         this.h.onWaterChanged(r);
       },
-      undo: () => {
-        const r = land.setWater(s.changes.map((c) => [c.v, c.before]));
-        if (r) this.h.ground.commit([r], true);
-        for (const e of s.swept) this.h.attach(e, true);
-        this.h.onWaterChanged(r);
-      },
+      undo,
     });
   }
 }
