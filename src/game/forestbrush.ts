@@ -236,13 +236,19 @@ export class ForestBrushSystem {
     }
   }
 
-  end(): void {
+  end(cancel = false): void {
     const a = this.stroke;
     if (!a) return;
     this.stroke = null;
     if (!a.added.length && !a.removed.length) return;
     const added = a.added;
     const removed = a.removed;
+    if (cancel) {
+      for (const e of added) { this.h.detach(e, false); disposeEntity(e); }
+      for (const e of removed) this.h.attach(e, true);
+      this.h.onChanged();
+      return;
+    }
     let state: 'done' | 'undone' = 'done';
     this.h.pushCmd({
       do: () => {

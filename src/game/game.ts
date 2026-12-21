@@ -166,7 +166,7 @@ export class Game {
       camDist: () => o.rig.dist,
       onWaterChanged: (area) => {
         this.waterways.rebuild();
-        if (land.meadow.size) this.meadows.rebuild();
+        this.meadows.rebuild();
         if (area) this.roads.net.refreshArea(area, true);
         this.o.onMutated?.();
       },
@@ -1395,8 +1395,8 @@ export class Game {
     this.waterBrush.drag(point);
   }
 
-  endWater(): void {
-    this.waterBrush.end();
+  endWater(cancel = false): void {
+    this.waterBrush.end(cancel);
   }
 
   // ---------------------------------------------------------------------------
@@ -1418,8 +1418,8 @@ export class Game {
     this.flowerBrush.drag(point);
   }
 
-  endFlowerBrush(): void {
-    this.flowerBrush.end();
+  endFlowerBrush(cancel = false): void {
+    this.flowerBrush.end(cancel);
   }
 
   // ---------------------------------------------------------------------------
@@ -1441,8 +1441,8 @@ export class Game {
     this.forestBrush.drag(point);
   }
 
-  endForestBrush(): void {
-    this.forestBrush.end();
+  endForestBrush(cancel = false): void {
+    this.forestBrush.end(cancel);
   }
 
   /** 当前陆地的最远半径（调试、测试用） */
