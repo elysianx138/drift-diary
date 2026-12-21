@@ -636,9 +636,8 @@ function playVoyageTransition(message: string, onMidpoint: () => void): void {
 
 function enterDreamIsland(dreamSave: SaveData, bannerLabel: string): void {
   if (!game) return;
-  if (!homeBackupSave && dirty && !saveNow()) return;
-  playVoyageTransition(tr(`正乘船前往《${bannerLabel}》…`, `Sailing to "${bannerLabel}"…`), () => {
-    if (!game) return;
+  const readyToLeave = (): boolean => {
+    if (!game) return false;
     const status = canLeaveHome({
       alreadyVisiting: homeBackupSave !== null,
       editing: game.dragging || game.land.active || game.roads.active || game.waterBrush.active || game.flowerBrush.active || game.forestBrush.active,
@@ -647,8 +646,13 @@ function enterDreamIsland(dreamSave: SaveData, bannerLabel: string): void {
     });
     if (status !== 'ok') {
       if (status === 'editing') toolbar.toast(tr('请先完成当前操作，再前往其他浮岛。', 'Finish the current action before visiting another island.'));
-      return;
+      return false;
     }
+    return true;
+  };
+  if (!readyToLeave()) return;
+  playVoyageTransition(tr(`正乘船前往《${bannerLabel}》…`, `Sailing to "${bannerLabel}"…`), () => {
+    if (!game || !readyToLeave()) return;
     if (!homeBackupSave) {
       homeBackupSave = game.exportSave(islandSeed, atmos.name);
     }

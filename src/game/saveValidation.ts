@@ -1,8 +1,16 @@
 import type { SaveData } from './save';
 
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
-const cell = (value: unknown): value is number =>
-  finite(value) && Number.isSafeInteger(value) && value >= 0 && value < 3 * 65536 * 65536 * 4;
+const cell = (value: unknown): value is number => {
+  if (!finite(value) || !Number.isSafeInteger(value) || value < 0 || value >= 3 * 65536 * 65536 * 4) return false;
+  const sub = value % 4;
+  const packed = (value - sub) / 4;
+  const kind = Math.floor(packed / (65536 * 65536));
+  if ((kind === 0 && sub !== 0) || (kind === 1 && sub > 2) || (kind === 2 && sub > 1)) return false;
+  // Do not generate distant chunks during validation or reject valid far-away islands.
+  // Some syntactically valid IDs may not correspond to generated vertices; see #3.
+  return true;
+};
 const oneOf = (values: readonly string[]) => (value: unknown): boolean => typeof value === 'string' && values.includes(value);
 const pairList = (value: unknown, check: (value: unknown) => boolean): boolean =>
   Array.isArray(value) && value.every((pair: unknown) =>
