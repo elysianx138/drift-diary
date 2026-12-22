@@ -269,39 +269,38 @@ float mt_grainHeight(vec3 p) {
         '#include <color_fragment>',
         /* glsl */ `
 #include <color_fragment>
+float mtDist = length(cameraPosition - vMtWorld);
 #ifdef MT_PAINTERLY
 {
   vec3 q = vMtWorld * uPainterlyScale;
-  float mtDist = length(cameraPosition - vMtWorld);
-  float mtNear = 1.0 - smoothstep(14.0, 42.0, mtDist);
+  float mtPainterlyNear = 1.0 - smoothstep(14.0, 42.0, mtDist);
   float low = mt_vnoise(q * 0.9);
   float mid = mt_vnoise(q * 2.8);
   float hi = mt_vnoise(q * 7.5);
-  float n = mix(low, low * 0.65 + mid * 0.27 + hi * 0.08, mtNear);
-  diffuseColor.rgb *= 1.0 + (n - 0.5) * uPainterly * (0.55 + 0.45 * mtNear);
+  float n = mix(low, low * 0.65 + mid * 0.27 + hi * 0.08, mtPainterlyNear);
+  diffuseColor.rgb *= 1.0 + (n - 0.5) * uPainterly * (0.55 + 0.45 * mtPainterlyNear);
 }
 #endif
 #ifdef MT_GRAIN
+float mtGrainNear = 1.0 - smoothstep(12.0, 38.0, mtDist);
+float mtGrainH = mt_grainHeight(vMtWorld);
 {
-  float mtDist = length(cameraPosition - vMtWorld);
-  float mtNear = 1.0 - smoothstep(12.0, 38.0, mtDist);
-  float g = mt_grainHeight(vMtWorld);
   #if defined(MT_GRAIN_WOOD)
-    diffuseColor.rgb *= 1.0 + (g - 0.5) * 0.10 * mtNear;
+    diffuseColor.rgb *= 1.0 + (mtGrainH - 0.5) * 0.10 * mtGrainNear;
   #elif defined(MT_GRAIN_STONE)
-    diffuseColor.rgb *= 1.0 + (g - 0.5) * 0.12 * mtNear;
+    diffuseColor.rgb *= 1.0 + (mtGrainH - 0.5) * 0.12 * mtGrainNear;
     // 石基与近地石块点缀极轻温润青苔包浆（冬雪季退隐），彻底告别生硬贴地感
     float mossMask = smoothstep(1.35, 0.48, vMtWorld.y) * smoothstep(0.42, 0.78, mt_vnoise(vMtWorld * 2.4)) * (1.0 - uSeasonWinter * 0.85);
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.84, 1.02, 0.78), mossMask * (0.24 + uRainWet * 0.12));
   #elif defined(MT_GRAIN_CANVAS)
-    diffuseColor.rgb *= 1.0 + (g - 0.5) * 0.06 * mtNear;
+    diffuseColor.rgb *= 1.0 + (mtGrainH - 0.5) * 0.06 * mtGrainNear;
   #elif defined(MT_GRAIN_PLASTER)
-    diffuseColor.rgb *= 1.0 + (g - 0.5) * 0.045 * mtNear;
+    diffuseColor.rgb *= 1.0 + (mtGrainH - 0.5) * 0.045 * mtGrainNear;
     // 灰泥墙脚微暖自然过渡
     float baseWarm = smoothstep(1.15, 0.5, vMtWorld.y) * (1.0 - uSeasonWinter * 0.7);
     diffuseColor.rgb *= mix(vec3(1.0), vec3(0.96, 0.95, 0.93), baseWarm * 0.36);
   #else
-    diffuseColor.rgb *= 1.0 + (g - 0.5) * 0.075 * mtNear;
+    diffuseColor.rgb *= 1.0 + (mtGrainH - 0.5) * 0.075 * mtGrainNear;
   #endif
 }
 #endif
@@ -386,32 +385,28 @@ if (vMtWorld.y > 0.45) {
 #include <normal_fragment_maps>
 #ifdef MT_GRAIN
 {
-  float mtDist = length(cameraPosition - vMtWorld);
-  float mtNear = 1.0 - smoothstep(12.0, 36.0, mtDist);
-  if (mtNear > 0.002) {
-    float h0 = mt_grainHeight(vMtWorld);
-    vec3 posDx = dFdx(vViewPosition);
-    vec3 posDy = dFdy(vViewPosition);
-    vec3 r1 = cross(posDy, normal);
-    vec3 r2 = cross(normal, posDx);
-    float det = dot(posDx, r1);
-    if (abs(det) > 1e-6) {
-      float dhx = dFdx(h0);
-      float dhy = dFdy(h0);
-      #if defined(MT_GRAIN_STONE)
-        float bScale = 0.058;
-      #elif defined(MT_GRAIN_WOOD)
-        float bScale = 0.048;
-      #elif defined(MT_GRAIN_CANVAS)
-        float bScale = 0.032;
-      #elif defined(MT_GRAIN_PLASTER)
-        float bScale = 0.030;
-      #else
-        float bScale = 0.034;
-      #endif
-      vec3 surfGrad = sign(det) * (dhx * r1 + dhy * r2);
-      normal = normalize(abs(det) * normal - surfGrad * (bScale * mtNear));
-    }
+  // Unconditional derivatives avoid undefined behavior in non-uniform control flow (GLSL ES).
+  vec3 posDx = dFdx(vViewPosition);
+  vec3 posDy = dFdy(vViewPosition);
+  float dhx = dFdx(mtGrainH);
+  float dhy = dFdy(mtGrainH);
+  vec3 r1 = cross(posDy, normal);
+  vec3 r2 = cross(normal, posDx);
+  float det = dot(posDx, r1);
+  if (abs(det) > 1e-6 && mtGrainNear > 0.002) {
+    #if defined(MT_GRAIN_STONE)
+      float bScale = 0.058;
+    #elif defined(MT_GRAIN_WOOD)
+      float bScale = 0.048;
+    #elif defined(MT_GRAIN_CANVAS)
+      float bScale = 0.032;
+    #elif defined(MT_GRAIN_PLASTER)
+      float bScale = 0.030;
+    #else
+      float bScale = 0.034;
+    #endif
+    vec3 surfGrad = sign(det) * (dhx * r1 + dhy * r2);
+    normal = normalize(abs(det) * normal - surfGrad * (bScale * mtGrainNear));
   }
 }
 #endif
@@ -423,10 +418,7 @@ if (vMtWorld.y > 0.45) {
 #include <roughnessmap_fragment>
 #ifdef MT_GRAIN
 {
-  float mtDist = length(cameraPosition - vMtWorld);
-  float mtNear = 1.0 - smoothstep(12.0, 36.0, mtDist);
-  float rg = mt_grainHeight(vMtWorld);
-  roughnessFactor = clamp(roughnessFactor + (rg - 0.5) * 0.09 * mtNear - uRainWet * 0.24, 0.24, 0.96);
+  roughnessFactor = clamp(roughnessFactor + (mtGrainH - 0.5) * 0.09 * mtGrainNear - uRainWet * 0.24, 0.24, 0.96);
 }
 #endif
 `,
