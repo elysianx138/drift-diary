@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { assetUrl } from './assets';
 
 export interface HarmonizeOptions {
@@ -7,7 +8,7 @@ export interface HarmonizeOptions {
   minRoughness?: number;
   /** Maximum roughness to avoid chalky washed-out surfaces. */
   maxRoughness?: number;
-  /** Blend factor [0..1] toward luminance to align bright external assets with our pastel palette. */
+  /** Blend factor [0..1] toward luminance on `mat.color` tint only (does not alter `mat.map` pixels). */
   desaturate?: number;
   /** Whether meshes cast shadows. */
   castShadow?: boolean;
@@ -42,6 +43,7 @@ function softenColor(color: THREE.Color, amount: number): void {
  */
 export function harmonizeModel(root: THREE.Object3D, opts: HarmonizeOptions = {}): THREE.Object3D {
   const cfg = { ...DEFAULT_OPTS, ...opts };
+  const matCache = new Map<THREE.Material, THREE.Material>();
   root.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
     if (!mesh.isMesh) return;
@@ -51,6 +53,8 @@ export function harmonizeModel(root: THREE.Object3D, opts: HarmonizeOptions = {}
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     const cloned = mats.map((raw) => {
       if (!(raw instanceof THREE.MeshStandardMaterial)) return raw;
+      const existing = matCache.get(raw);
+      if (existing) return existing;
       const mat = raw.clone();
       if (mat.metalness < 0.35) {
         mat.roughness = THREE.MathUtils.clamp(mat.roughness, cfg.minRoughness, cfg.maxRoughness);
@@ -58,12 +62,19 @@ export function harmonizeModel(root: THREE.Object3D, opts: HarmonizeOptions = {}
       if (cfg.desaturate > 0) {
         softenColor(mat.color, cfg.desaturate);
       }
-      mat.envMapIntensity = Math.min(mat.envMapIntensity ?? 1, 0.75);
+      mat.envMapIntensity = Math.min(mat.envMapIntensity, 0.75);
+      matCache.set(raw, mat);
       return mat;
     });
     mesh.material = Array.isArray(mesh.material) ? cloned : cloned[0];
   });
   return root;
+}
+
+/** Clone a loaded model hierarchy while preserving `SkinnedMesh` skeleton bindings. */
+export function cloneCozyModel(template: THREE.Object3D, opts: HarmonizeOptions = {}): THREE.Object3D {
+  const instance = cloneSkeleton(template);
+  return harmonizeModel(instance, opts);
 }
 
 /**
@@ -84,9 +95,7 @@ export async function loadCozyModel(
     cache.set(url, pending);
   }
   const gltf = await pending;
-  const instance = gltf.scene.clone(true);
-  harmonizeModel(instance, opts);
-  return instance;
+  return cloneCozyModel(gltf.scene, opts) as THREE.Group;
 }
 
 /** Clear cached GLTF promises (e.g. during scene teardown/tests). */
