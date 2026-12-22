@@ -270,7 +270,7 @@ interface TreeKind {
 
 export const TREE_KINDS: TreeKind[] = [
   { weight: 3, trunk: 0.42, label: tr('翠绿圆冠', 'Oak Tree'), make: (rng) => roundTree(rng, rng.range(0.78, 1.02)) },
-  { weight: 1.5, trunk: 0.38, label: tr('小树', 'Sapling'), make: (rng) => roundTree(rng, rng.range(0.7, 0.88), ['#4a8a55', '#7ab65e', '#c2dd84']) },
+  { weight: 1.5, trunk: 0.38, label: tr('小树', 'Sapling'), make: (rng) => roundTree(rng, rng.range(0.7, 0.88), [P.leafDark, P.leaf1, P.leaf3]) },
   { weight: 1.6, trunk: 0.36, label: tr('红苹果树', 'Apple Tree'), make: (rng) => fruitTree(rng, rng.range(0.88, 1.05)) },
   { weight: 1.1, trunk: 0.36, label: tr('蜜柑橘树', 'Citrus Tree'), make: (rng) => fruitTree(rng, rng.range(0.85, 1.0), '#f2a03c') },
   { weight: 1.3, trunk: 0.48, label: tr('粉白樱花', 'Sakura Tree'), make: (rng) => blossomTree(rng, rng.range(0.85, 1.02)), sakura: true, fallFX: ['#f7c3d2', '#f2a9bf'] },
