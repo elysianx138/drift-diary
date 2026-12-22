@@ -20,7 +20,7 @@ const ICONS: Record<Tool, string> = {
   block: `<path d="M3.6 21.4 11 13.8 18.4 21.4" fill="#4f8d93" stroke="#3d767d" stroke-width="1.3" stroke-linejoin="round"/><rect x="5.4" y="20.6" width="11.2" height="13" rx="1.2" fill="var(--blk, #f8efe0)" stroke="#d9a090" stroke-width="1"/><path d="M16.2 15.8 27 5.4 37.6 15.8" fill="#d27358" stroke="#a8553f" stroke-width="1.4" stroke-linejoin="round"/><rect x="18.4" y="15" width="17.4" height="18.6" rx="1.4" fill="#f7ecd8" stroke="#cdb795" stroke-width="1.1"/><path d="M19 24.6h16.2" stroke="#b98b62" stroke-width="1"/><rect x="20.6" y="17.6" width="3.6" height="4.2" rx="0.8" fill="#9cc3d9" stroke="#fbf7ef" stroke-width="0.8"/><rect x="30" y="17.6" width="3.6" height="4.2" rx="0.8" fill="#9cc3d9" stroke="#fbf7ef" stroke-width="0.8"/><path d="M25 33.6v-4.8a2.1 2.1 0 0 1 4.2 0v4.8z" fill="#6f93b8"/><rect x="8.6" y="24" width="4.6" height="4" rx="0.8" fill="#9cc3d9" stroke="#fbf7ef" stroke-width="0.8"/><path d="M2.8 34.4h35" stroke="#b9b2a5" stroke-width="1.6" stroke-linecap="round"/>`,
   landmark: `<circle cx="20" cy="11.5" r="7.5" fill="#ffe7a8" opacity="0.55"/><path d="M14.5 34h11l-1.8-17h-7.4z" fill="#fffaf0" stroke="#857468" stroke-width="1.3" stroke-linejoin="round"/><path d="M15.6 25.5h8.8" stroke="#d46c54" stroke-width="3.2"/><path d="M16.2 19.5h7.6" stroke="#d46c54" stroke-width="2.4"/><rect x="16.4" y="12.2" width="7.2" height="4.8" rx="1" fill="#ffe188" stroke="#857468" stroke-width="1.2"/><path d="M14.2 12.6 20 6.8l5.8 5.8z" fill="#d46c54" stroke="#a64b37" stroke-width="1.2" stroke-linejoin="round"/><path d="M10.5 34.4h19" stroke="#7aaeb0" stroke-width="1.8" stroke-linecap="round"/>`,
   road: `<path d="M6.5 33.5C11 25 14 21 17 16.5c2.2-3.2 4.5-6.2 7.5-9.5h8.2c-4.2 4.5-6.5 8-8.2 12-1.8 4.2-3.2 8.4-5.2 14.5z" fill="var(--rd, #cfa97c)" stroke="#8b7359" stroke-width="1.3" stroke-linejoin="round"/><path d="M14.5 30.2c1.4-3.4 2.8-6.4 4.4-9.2M21.2 16.5c1.5-2.6 3.2-5 5.2-7.2" stroke="#fff8ec" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="3.2 3.2"/><ellipse cx="10.2" cy="18.5" rx="3.4" ry="2.2" fill="#78ab55"/><ellipse cx="30.2" cy="28" rx="4" ry="2.6" fill="#78ab55"/><circle cx="30" cy="26.8" r="1.2" fill="#f492b6"/>`,
-  lamp: `<circle cx="20" cy="14" r="9.2" fill="#ffe2a3" opacity="0.45"/><path d="M18.6 34.5h2.8v-15h-2.8z" fill="#4c4852"/><rect x="16" y="33" width="8" height="2.6" rx="1.2" fill="#9d9283"/><path d="M15.2 18.8h9.6l1.2-7.4h-12z" fill="#ffcf77" stroke="#4c4852" stroke-width="1.4" stroke-linejoin="round"/><path d="M13.2 11.4 20 6.2l6.8 5.2z" fill="#4c4852" stroke="#3d3a3f" stroke-width="1.1" stroke-linejoin="round"/><circle cx="20" cy="5.5" r="1.3" fill="#4c4852"/><path d="M20 11.4v7.4" stroke="#4c4852" stroke-width="1.1"/>`,
+  lamp: `<path d="M5.5 20.5 20 8.5l14.5 12z" fill="#d4bc84" stroke="#9e824c" stroke-width="1.6" stroke-linejoin="round"/><rect x="9.5" y="19.5" width="21" height="14.5" rx="1.6" fill="#f4ecda" stroke="#c0ae8e" stroke-width="1.3"/><rect x="17" y="25.5" width="6" height="8.5" rx="2.2" fill="#9c7250"/><rect x="11.5" y="22.5" width="4" height="4" rx="0.8" fill="#a6c4d4" stroke="#73523a" stroke-width="0.9"/><path d="M4.5 34.2h31" stroke="#93b47d" stroke-width="2" stroke-linecap="round"/>`,
   tree: `<path d="M18.4 34.5 19.2 23.5h1.8l.8 11z" fill="#9b7656"/><circle cx="20" cy="17" r="10.4" fill="#6aa557"/><circle cx="15.2" cy="13.4" r="5.2" fill="#8cc06a"/><circle cx="25.4" cy="20.6" r="4.8" fill="#548f4b"/><circle cx="13.2" cy="21.4" r="1.3" fill="#e9584f"/><circle cx="24.6" cy="12.6" r="1.3" fill="#e9584f"/>`,
   flowers: `<ellipse cx="20" cy="27.5" rx="13.6" ry="7.6" fill="#5f9a55"/><ellipse cx="17" cy="25" rx="7" ry="4.2" fill="#78b25c"/><g fill="#f492b6"><circle cx="11.5" cy="22.5" r="3.1"/><circle cx="27.5" cy="21.8" r="3.1"/></g><circle cx="19.6" cy="18.2" r="3.4" fill="#9db8f2"/><circle cx="22.8" cy="27.6" r="2.7" fill="#fffaf2"/><g fill="#ffd75e"><circle cx="11.5" cy="22.5" r="1.1"/><circle cx="27.5" cy="21.8" r="1.1"/><circle cx="22.8" cy="27.6" r="1"/><circle cx="19.6" cy="18.2" r="1.1"/></g><circle cx="14.6" cy="29.4" r="2.3" fill="#a78ad9"/>`,
   pond: `<ellipse cx="20" cy="24" rx="15.6" ry="9.4" fill="#cfe8c7"/><ellipse cx="20" cy="24" rx="13.4" ry="7.6" fill="#8fd3bd"/><ellipse cx="21" cy="25" rx="9.6" ry="5" fill="#5fb3a5"/><path d="M13.4 22.6a3.6 2.5 0 1 0 3.5 1.6l-3.5-1.6z" fill="#6aa955"/><path d="M24.6 27.2a3 2 0 1 0 3 1.2l-3-1.2z" fill="#5a9a4a"/><circle cx="26.2" cy="21.6" r="2.2" fill="#f7b6cf"/><circle cx="26.2" cy="21.6" r="0.8" fill="#ffd45e"/><path d="M8.5 19.5c-.3-4 .4-7.5 1.8-10M10.3 9.5l.9 3.6" stroke="#77ad57" stroke-width="1.4" stroke-linecap="round" fill="none"/><ellipse cx="10.3" cy="12.4" rx="1" ry="2.2" fill="#7a4e33"/>`,
@@ -33,7 +33,7 @@ const LABELS: Record<Tool, string> = {
   block: tr('建筑', 'Build'),
   landmark: tr('地标', 'Wonders'),
   road: tr('街巷', 'Paths'),
-  lamp: tr('生活', 'Decor'),
+  lamp: tr('田园', 'Rural'),
   tree: tr('乔木', 'Trees'),
   flowers: tr('花艺', 'Flora'),
   pond: tr('水景', 'Water'),
@@ -41,7 +41,8 @@ const LABELS: Record<Tool, string> = {
   delete: tr('删除', 'Erase'),
 };
 
-const ORDER: Tool[] = ['select', 'block', 'landmark', 'road', 'lamp', 'tree', 'flowers', 'pond', 'land', 'delete'];
+// 默认主栏隐藏旧欧式城镇建筑（block/landmark），聚焦纯净初级田园（底层与旧存档 100% 兼容）
+const ORDER: Tool[] = ['select', 'lamp', 'road', 'tree', 'flowers', 'pond', 'land', 'delete'];
 
 const HINTS: Record<Tool, [string, string]> = {
   select: [
@@ -188,6 +189,12 @@ const EN_CARD_MAP: Record<string, [string, string]> = {
   星海天文台: ['Observatory', 'Wonder (max 1) · Unlock at 12 floors or 15 paths'],
   初雪圣诞树: ['Snow Tree', 'Event Wonder (max 1) · Unlock via First Snow event'],
   星海神树: ['Star Tree', 'Event Wonder (max 1) · Unlock via My Island event'],
+  // Rural starter
+  '茅草小棚 Lv.1': ['Thatch Hut', 'Lv.1 starter hut · select to upgrade · R to rotate'],
+  '温暖农舍 Lv.2': ['Farmhouse', 'Lv.2 chimney cottage · select to upgrade · R to rotate'],
+  '庭院农庄 Lv.3': ['Homestead', 'Lv.3 yard & porch homestead · R to rotate'],
+  青菜田畦: ['Veggie Plot', 'Raised countryside veggie beds · R to rotate'],
+  金黄麦田: ['Wheat Field', 'Golden wheat plot with scarecrow · R to rotate'],
   // Cozy & Rides
   沙滩遮阳伞: ['Parasol', 'Beach umbrella & loungers · R to rotate'],
   发光贩卖机: ['Vending', 'Glowing vending machine · R to rotate'],
@@ -453,56 +460,70 @@ const LANDMARK_ITEMS: LandmarkChoice[] = [
   },
 ];
 
-/** 生活抽屉：统一农村田园庭院小品与雅趣（保留旧存档全部变体渲染兼容，隐藏违和城市/神道/游乐园件） */
-const LIFE_ITEMS: { variant: number; group: 'cozy' | 'play'; label: string; tip: string; svg: string }[] = [
+/** 田园抽屉：初级农舍与田地（支持 Lv.1 → Lv.2 → Lv.3 点选升级） | 田园小品 */
+const LIFE_ITEMS: { variant: number; group: 'farm' | 'cozy'; label: string; tip: string; svg: string }[] = [
+  {
+    variant: 20,
+    group: 'farm',
+    label: '茅草小棚 Lv.1',
+    tip: '初级农舍 · 选中可升级 · R 旋转',
+    svg: `<svg viewBox="0 0 28 28"><path d="M4.5 14.5 14 7l9.5 7.5z" fill="#d4bc84" stroke="#a38750" stroke-width="1.1" stroke-linejoin="round"/><rect x="7" y="14" width="14" height="10" rx="1.2" fill="#efe5d0" stroke="#bfb092" stroke-width="1.1"/><rect x="12" y="18" width="4" height="6" rx="1.4" fill="#9c7250"/><path d="M5 24.2h18" stroke="#93b47d" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+  },
+  {
+    variant: 21,
+    group: 'farm',
+    label: '温暖农舍 Lv.2',
+    tip: '进阶农舍 · 带石烟囱与柴火 · 选中可升级',
+    svg: `<svg viewBox="0 0 28 28"><rect x="7.5" y="5.5" width="3" height="6.5" rx="0.6" fill="#b8afa2" stroke="#8e8679" stroke-width="0.9"/><path d="M4 14 14 6.2 24 14z" fill="#c9ae74" stroke="#9a7f4a" stroke-width="1.1" stroke-linejoin="round"/><rect x="6.5" y="13.5" width="15" height="10.5" rx="1.2" fill="#f4ecda" stroke="#bfb092" stroke-width="1.1"/><rect x="12" y="18" width="4" height="6" rx="1.4" fill="#9c7250"/><rect x="8.2" y="15.8" width="2.8" height="2.8" rx="0.6" fill="#a6c4d4"/><rect x="17" y="15.8" width="2.8" height="2.8" rx="0.6" fill="#a6c4d4"/></svg>`,
+  },
+  {
+    variant: 22,
+    group: 'farm',
+    label: '庭院农庄 Lv.3',
+    tip: '满级农庄 · 带侧棚、木篱笆与暖灯',
+    svg: `<svg viewBox="0 0 28 28"><rect x="6.5" y="5.5" width="2.8" height="6" rx="0.6" fill="#b8afa2"/><path d="M3.5 13.8 12.5 6.4 21.5 13.8z" fill="#c87e64" stroke="#965a44" stroke-width="1.1" stroke-linejoin="round"/><rect x="5.5" y="13.4" width="14" height="10.6" rx="1.2" fill="#f5eedc" stroke="#bfb092" stroke-width="1.1"/><path d="M19.5 15.2 25 17v7h-5.5z" fill="#efe4cf" stroke="#b59d7a" stroke-width="1"/><path d="M19.2 15.2 25.4 17.2" stroke="#c87e64" stroke-width="2" stroke-linecap="round"/><rect x="10.8" y="18" width="3.6" height="6" rx="1.3" fill="#9c7250"/><circle cx="16.2" cy="17.2" r="1.4" fill="#f2ca78"/></svg>`,
+  },
+  {
+    variant: 23,
+    group: 'farm',
+    label: '青菜田畦',
+    tip: '田园农地 · 菜畦与胡萝卜 · R 旋转',
+    svg: `<svg viewBox="0 0 28 28"><rect x="4" y="8" width="20" height="14" rx="2" fill="#826348" stroke="#9c7250" stroke-width="1.4"/><path d="M6.5 12h15M6.5 16h15M6.5 19.5h15" stroke="#6f523a" stroke-width="1.3" stroke-linecap="round"/><circle cx="9.5" cy="11.5" r="2.2" fill="#97b881"/><circle cx="14.5" cy="11.5" r="2.2" fill="#b7cc94"/><circle cx="19" cy="11.5" r="2.1" fill="#97b881"/><circle cx="11" cy="16" r="1.6" fill="#dc905e"/><circle cx="16.5" cy="16" r="1.6" fill="#dc905e"/></svg>`,
+  },
+  {
+    variant: 24,
+    group: 'farm',
+    label: '金黄麦田',
+    tip: '田园农地 · 麦浪与稻草人 · R 旋转',
+    svg: `<svg viewBox="0 0 28 28"><rect x="4" y="10" width="20" height="13" rx="2" fill="#826348" stroke="#9c7250" stroke-width="1.4"/><path d="M7.5 20V11M11 20V10M14.5 20V11M18 20V10.5M21 20V12" stroke="#dfc170" stroke-width="2" stroke-linecap="round"/><circle cx="7.5" cy="10" r="1.4" fill="#ead28a"/><circle cx="11" cy="9.2" r="1.5" fill="#ead28a"/><circle cx="14.5" cy="10" r="1.4" fill="#ead28a"/><circle cx="18" cy="9.6" r="1.5" fill="#ead28a"/></svg>`,
+  },
   {
     variant: 0,
     group: 'cozy',
     label: '复古街灯',
-    tip: '庭院小品',
+    tip: '田园小品',
     svg: `<svg viewBox="0 0 28 28"><circle cx="14" cy="10" r="6" fill="#f5df9f" opacity="0.5"/><rect x="13" y="13.5" width="2" height="10.5" fill="#524d52"/><rect x="11" y="23" width="6" height="1.8" rx="0.9" fill="#a29789"/><path d="M10.8 13.5h6.4l.8-4.8h-8z" fill="#f2ca78" stroke="#524d52" stroke-width="1.1" stroke-linejoin="round"/><path d="M9.4 8.8 14 5.2l4.6 3.6z" fill="#524d52"/></svg>`,
   },
   {
     variant: 4,
     group: 'cozy',
     label: '草莓野餐',
-    tip: '庭院小品',
+    tip: '田园小品',
     svg: `<svg viewBox="0 0 28 28"><path d="M4.5 21.5 9.5 14h9l5 7.5z" fill="#f0d9d2" stroke="#cfa99e" stroke-width="1" stroke-linejoin="round"/><path d="M9.5 14l-1.5 7.5M14 14v7.5M18.5 14l1.5 7.5M6.8 17.8h14.4" stroke="#faf3e8" stroke-width="1.1"/><rect x="10.5" y="13.5" width="7" height="4.4" rx="1" fill="#cfa272" stroke="#9e7246" stroke-width="0.9"/><path d="M11.6 13.5a2.4 2.8 0 0 1 4.8 0" fill="none" stroke="#9e7246" stroke-width="1.2"/><circle cx="18.8" cy="17" r="1.7" fill="#faf4e8"/><circle cx="18.8" cy="15.8" r="0.9" fill="#d97682"/></svg>`,
   },
   {
     variant: 5,
     group: 'cozy',
     label: '篝火露营',
-    tip: '庭院小品',
+    tip: '田园小品',
     svg: `<svg viewBox="0 0 28 28"><path d="M5 21.5 12 8.2l7 13.3z" fill="#f2eadb" stroke="#c0b098" stroke-width="1.1" stroke-linejoin="round"/><path d="M12 13.5 9.4 21.5h5.2z" fill="#6b5e54"/><path d="M21 21.8c-1.8 0-2.6-1.4-2.2-3.2.4-1.5 1.8-2.4 2.2-3.8.5 1.3 1.9 2.2 2.2 3.8.4 1.8-.4 3.2-2.2 3.2z" fill="#eb9852"/><path d="M21 21.2c-.8 0-1.2-.7-1-1.6.2-.8.8-1.2 1-1.9.3.7.8 1.1 1 1.9.2.9-.2 1.6-1 1.6z" fill="#f5dc82"/><circle cx="18.8" cy="22.4" r="1.2" fill="#8f877b"/><circle cx="23.2" cy="22.4" r="1.2" fill="#8f877b"/></svg>`,
   },
   {
-    variant: 12,
-    group: 'cozy',
-    label: '铁道候车亭',
-    tip: '庭院小品 · R 旋转',
-    svg: `<svg viewBox="0 0 28 28"><path d="M4.2 10.6 19.6 8.2v2.4L4.2 12.6z" fill="#6d8c84" stroke="#516c65" stroke-width="0.9" stroke-linejoin="round"/><rect x="6.2" y="11.8" width="1.6" height="11.2" fill="#966c49"/><rect x="16.4" y="10.4" width="1.6" height="12.6" fill="#966c49"/><rect x="7.8" y="13" width="8.6" height="5" rx="0.6" fill="#d2e4e8" stroke="#e8dfd0" stroke-width="0.9"/><rect x="7.8" y="18.6" width="8.6" height="2" rx="0.6" fill="#cfa678"/><circle cx="12" cy="12.4" r="1.4" fill="#f2d288"/><path d="M22 12v11" stroke="#666e75" stroke-width="1.3" stroke-linecap="round"/><rect x="19.5" y="12.2" width="5" height="3.2" rx="0.7" fill="#faf5eb" stroke="#6a8a9c" stroke-width="0.9"/><rect x="19.8" y="12.5" width="4.4" height="1" fill="#6a8a9c"/><path d="M3.5 23.4h21" stroke="#c8bfb0" stroke-width="1.6" stroke-linecap="round"/></svg>`,
-  },
-  {
-    variant: 10,
-    group: 'cozy',
-    label: '沙滩遮阳伞',
-    tip: '庭院小品 · 可放沙滩 · R 旋转',
-    svg: `<svg viewBox="0 0 28 28"><ellipse cx="14" cy="22.8" rx="10.5" ry="3.2" fill="#ebd6a6"/><path d="M14 11v11" stroke="#c8beac" stroke-width="1.4" stroke-linecap="round"/><path d="M5.2 13.4a9.2 7.2 0 0 1 17.6 0z" fill="#82b0c2" stroke="#618d9e" stroke-width="0.9" stroke-linejoin="round"/><path d="M10.4 13.4c.5-3.6 1.8-6 3.6-6.2 1.8.2 3.1 2.6 3.6 6.2z" fill="#faf3e8"/><circle cx="14" cy="6.6" r="1.2" fill="#e5c372"/><path d="M6.2 21.8h5.5l1.2-2.6M21.8 21.8h-5.5l-1.2-2.6" fill="none" stroke="#c2976b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.2 20.5h4.2" stroke="#9ec9bf" stroke-width="1.4" stroke-linecap="round"/><path d="M16.6 20.5h4.2" stroke="#f0d998" stroke-width="1.4" stroke-linecap="round"/></svg>`,
-  },
-  {
     variant: 6,
-    group: 'play',
+    group: 'cozy',
     label: '花藤秋千',
-    tip: '田园雅趣',
+    tip: '田园小品',
     svg: `<svg viewBox="0 0 28 28"><path d="M7 23.5V9.2h14v14.3" fill="none" stroke="#f5eee2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 23.5V9.2h14v14.3" fill="none" stroke="#c8bcab" stroke-width="0.8"/><path d="M11.2 9.4v9.2M16.8 9.4v9.2" stroke="#c29e6e" stroke-width="1.1"/><rect x="10" y="18.2" width="8" height="2.2" rx="0.8" fill="#f5eee2" stroke="#b9a892" stroke-width="0.8"/><circle cx="8.5" cy="9" r="2.2" fill="#84a678"/><circle cx="14" cy="8.2" r="2.4" fill="#c2b0de"/><circle cx="19.5" cy="9" r="2.2" fill="#e8a8b5"/><path d="M11 10v3.2M17 10v3.2" stroke="#c2b0de" stroke-width="1.4" stroke-linecap="round"/></svg>`,
-  },
-  {
-    variant: 7,
-    group: 'play',
-    label: '许愿喷泉',
-    tip: '田园雅趣',
-    svg: `<svg viewBox="0 0 28 28"><ellipse cx="14" cy="21.2" rx="9.5" ry="3.4" fill="#dfd7c8" stroke="#b8afa0" stroke-width="1"/><ellipse cx="14" cy="20.6" rx="7.6" ry="2.3" fill="#8cc4c0"/><rect x="12.5" y="12.5" width="3" height="8" fill="#efe8da"/><ellipse cx="14" cy="13.5" rx="4.5" ry="1.5" fill="#e6decb" stroke="#b8afa0" stroke-width="0.8"/><path d="M14 12.2c-.2-3.4-2.4-5.2-4.5-3.4M14 12.2c.2-3.4 2.4-5.2 4.5-3.4M14 12.2V6.5" fill="none" stroke="#9ed2d8" stroke-width="1.5" stroke-linecap="round"/></svg>`,
   },
 ];
 
@@ -539,6 +560,7 @@ const UNDO = `<path d="M15 12 8.5 18.2 15 24.4" fill="none" stroke="currentColor
 const MOVE = `<path d="M20 8.5v23M8.5 20h23M15.8 12.7 20 8.5l4.2 4.2M15.8 27.3 20 31.5l4.2-4.2M12.7 15.8 8.5 20l4.2 4.2M27.3 15.8 31.5 20l-4.2 4.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
 const ROTATE = `<path d="M29.5 20a9.5 9.5 0 1 1-3-6.9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M27.6 8.2v6h-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
 const TRASH = `<path d="M12 14h16l-1.4 17.2a2.4 2.4 0 0 1-2.4 2.2h-8.4a2.4 2.4 0 0 1-2.4-2.2z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M9.5 13.5h21M17 9.6h6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>`;
+const UPGRADE = `<path d="M20 9v22M12.5 16.5 20 9l7.5 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
 const CLOSE = `<path d="M13 13l14 14M27 13 13 27" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>`;
 
 /** 水景抽屉：Tab 1 自由水系画笔（3款）+ Tab 2 水上奇观魔法件（4款），全套手绘微缩 SVG 图标 */
@@ -718,6 +740,7 @@ export interface ToolbarOpts {
   onRedo(): void;
   onMove?(): void;
   onRotate(): void;
+  onUpgrade?(): void;
   onDelete(): void;
   onDeselect(): void;
   onColor(i: number): void;
@@ -906,20 +929,20 @@ const ROAD_ICONS: Record<string, string> = {
   drawers.set('road', roadDrawer);
   roadIcon.style.setProperty('--rd', ROAD_STYLES[0].color);
 
-  // 4. 生活双层抽屉：田园庭院小品 | 田园雅趣
+  // 4. 田园双层抽屉：初级农舍与田地 | 田园小品
+  let lastFarmItem = 20;
   let lastCozyItem = 0;
-  let lastPlayItem = 6;
   const lampDrawer = createShelfDrawer({
-    ariaLabel: tr('庭院小品与田园雅趣', 'Cozy Decor & Garden'),
+    ariaLabel: tr('初级农舍与田园小品', 'Rural Farm & Cozy Decor'),
     mobTitle: LABELS.lamp,
     onBack: onDrawerBack,
     groups: [
-      { id: 'cozy', label: tr('庭院小品', 'Cozy') },
-      { id: 'play', label: tr('田园雅趣', 'Garden') },
+      { id: 'farm', label: tr('农舍与田地', 'Farm') },
+      { id: 'cozy', label: tr('田园小品', 'Cozy') },
     ],
-    initialId: 'v0',
+    initialId: 'v20',
     onGroupChange: (gid) => {
-      const target = gid === 'cozy' ? lastCozyItem : lastPlayItem;
+      const target = gid === 'farm' ? lastFarmItem : lastCozyItem;
       lampDrawer.setActive(`v${target}`);
       o.onSubVariant?.('lamp', target);
     },
@@ -930,8 +953,8 @@ const ROAD_ICONS: Record<string, string> = {
       tip: item.tip,
       iconHtml: item.svg,
       onSelect: () => {
-        if (item.group === 'cozy') lastCozyItem = item.variant;
-        else lastPlayItem = item.variant;
+        if (item.group === 'farm') lastFarmItem = item.variant;
+        else lastCozyItem = item.variant;
         o.onSubVariant?.('lamp', item.variant);
       },
     })),
@@ -1115,7 +1138,10 @@ const ROAD_ICONS: Record<string, string> = {
   bubble.innerHTML = `<span class="title"></span>`;
   const bTitle = bubble.querySelector('.title') as HTMLElement;
   const bMove = mkRound('b-move', tr('移动物件（轻点目标空地放置）', 'Move (tap ground to place)'), MOVE, () => o.onMove?.());
+  const bUp = mkRound('b-up', tr('升级农舍', 'Upgrade Cottage'), UPGRADE, () => o.onUpgrade?.());
+  bUp.classList.add('hidden');
   bubble.append(
+    bUp,
     bMove,
     mkRound('b-rot', tr('旋转（R）', 'Rotate (R)'), ROTATE, o.onRotate),
     mkRound('b-del', tr('删除（Delete）', 'Delete (Del)'), TRASH, o.onDelete),
@@ -1196,8 +1222,9 @@ const ROAD_ICONS: Record<string, string> = {
       if (mobUndoBtn) mobUndoBtn.disabled = !canUndo;
       if (mobRedoBtn) mobRedoBtn.disabled = !canRedo;
     },
-    showBubble(x, y, title) {
+    showBubble(x, y, title, canUpgrade = false) {
       if (bTitle.textContent !== title) bTitle.textContent = title;
+      bUp.classList.toggle('hidden', !canUpgrade);
       bubble.classList.remove('hidden');
       const w = bubble.offsetWidth;
       const h = bubble.offsetHeight;

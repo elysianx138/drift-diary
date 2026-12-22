@@ -345,6 +345,7 @@ const toolbar = setupToolbar({
   onRedo: () => game?.redo(),
   onMove: () => game?.startMoveSelected(),
   onRotate: () => game?.rotateSelected(1),
+  onUpgrade: () => game?.upgradeSelected(),
   onDelete: () => game?.deleteEntity(),
   onDeselect: () => game?.select(null),
   onColor: (i) => {

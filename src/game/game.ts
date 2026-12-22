@@ -7,6 +7,7 @@ import type { DepthMap } from '../world/depth';
 import { GRID, land, type MeadowKind, type WaterKind } from '../world/land';
 import { initialLand } from '../world/island';
 import { createEntity, disposeEntity, isWaterProp, pickVariant, CAPPED_LANDMARK_VARIANTS, KIND_LABEL, type Entity, type EntityCtx, type EntityState, type Kind } from './entities';
+import { nextRuralUpgrade, RURAL_VARIANTS } from '../build/rural';
 import { readUnlockedSkins } from '../ui/nameplate';
 import { checkPlacement, pondFor, pondRect, type Verdict } from './rules';
 import { Ground } from './ground';
@@ -40,7 +41,7 @@ export type Tool = 'select' | 'block' | 'landmark' | 'road' | Kind | 'land' | 'd
 export interface GameUI {
   setTool(t: Tool): void;
   setHistory(canUndo: boolean, canRedo: boolean): void;
-  showBubble(x: number, y: number, title: string): void;
+  showBubble(x: number, y: number, title: string, canUpgrade?: boolean): void;
   hideBubble(): void;
   setBubbleMoving?(active: boolean): void;
   toast(msg: string): void;
@@ -116,7 +117,7 @@ export class Game {
   private ghostVisible = false;
   private placeRot = 0;
   /** 各大类当前选中的二级细分款式（-1 表示随机款式） */
-  subVariants: Record<Kind, number> = { tree: 0, flowers: 0, pond: 4, lamp: 0 };
+  subVariants: Record<Kind, number> = { tree: 0, flowers: 0, pond: 4, lamp: RURAL_VARIANTS.hutLv1 };
   /** 地标工具当前选中的独立 3D 地标实体编号（null 表示使用房块地标 sunroom/clocktower/lighthouse） */
   landmarkEntityVariant: number | null = null;
   private drag: { e: Entity; from: Pose; offX: number; offZ: number; verdict: Verdict; bad: boolean } | null = null;
@@ -1325,6 +1326,36 @@ export class Game {
     this.run(this.removeCmd(e));
   }
 
+  /** 升级选中的初级田园建筑（Lv.1 茅草小棚 → Lv.2 温暖农舍 → Lv.3 庭院农庄，支持 Ctrl+Z 撤销） */
+  upgradeSelected(): boolean {
+    const cur = this.selected;
+    if (!cur || !cur.attached || cur.kind !== 'lamp') return false;
+    const nextVariant = nextRuralUpgrade(cur.state.variant);
+    if (nextVariant === null) return false;
+    if (this.relocating) this.cancelRelocate();
+    if (this.drag) this.endDrag(true);
+    const nextEntity = createEntity(this.ctx, { ...cur.state, variant: nextVariant });
+    this.run({
+      do: () => {
+        this.detach(cur, false, true);
+        this.attach(nextEntity, true, true);
+        this.select(nextEntity);
+      },
+      undo: () => {
+        this.detach(nextEntity, false, true);
+        this.attach(cur, true, true);
+        this.select(cur);
+      },
+      drop: () => {
+        if (!cur.attached) disposeEntity(cur);
+        if (!nextEntity.attached) disposeEntity(nextEntity);
+      },
+    });
+    sound.playUnlockFanfare();
+    this.o.ui.toast(tr(`已升级为「${nextEntity.label}」`, `Upgraded to "${nextEntity.label}"`));
+    return true;
+  }
+
   /** 一键清空世界：清空岛上所有房块、小路、树木、花丛、池塘与路灯，保留纯草地空岛，且支持一键撤销恢复 */
   clearWorld(): boolean {
     if (this.drag) this.endDrag(true);
@@ -1576,7 +1607,8 @@ export class Game {
     if (e && e.attached && !this.drag) {
       const p = new THREE.Vector3(e.state.x, e.baseY + TOP[e.kind] * (e.kind === 'tree' ? Math.max(0.6, e.canopy / 2.2) : 1), e.state.z);
       p.project(camera);
-      if (p.z < 1) this.o.ui.showBubble(((p.x + 1) / 2) * viewW, ((1 - p.y) / 2) * viewH, e.label || KIND_LABEL[e.kind]);
+      const canUpgrade = e.kind === 'lamp' && nextRuralUpgrade(e.state.variant) !== null;
+      if (p.z < 1) this.o.ui.showBubble(((p.x + 1) / 2) * viewW, ((1 - p.y) / 2) * viewH, e.label || KIND_LABEL[e.kind], canUpgrade);
       else this.o.ui.hideBubble();
     }
   }

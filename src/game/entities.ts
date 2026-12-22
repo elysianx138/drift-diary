@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Rng } from '../core/rng';
+import { buildRuralCottage, buildFarmlandPlot, RURAL_VARIANTS } from '../build/rural';
 import { tr } from '../core/i18n';
 import { GeoBuilder, T, cyl, extrude, lite, rbox, sphere, taperTube, vary } from '../core/geo';
 import { P } from '../core/palette';
@@ -1219,6 +1220,11 @@ export const LAMP_LABELS = [
   tr('星海天文台', 'Observatory'),
   tr('初雪星愿圣诞树', 'First Snow Tree'),
   tr('星海月光神树', 'Starlight Tree'),
+  tr('茅草小棚 Lv.1', 'Thatch Hut Lv.1'),
+  tr('温暖农舍 Lv.2', 'Farmhouse Lv.2'),
+  tr('庭院农庄 Lv.3', 'Homestead Lv.3'),
+  tr('青菜田畦', 'Veggie Plot'),
+  tr('金黄麦田', 'Wheat Field'),
 ];
 
 /** 全岛限量 1 座的稀世奇观 / 活动限定地标编号 */
@@ -1232,7 +1238,7 @@ export function isBeachLamp(e: Entity): boolean {
 function makeLamp(ctx: EntityCtx, e: Entity): void {
   const rng = new Rng(e.state.seed);
   const kit = new Kit();
-  const v = Math.max(0, Math.min(19, e.state.variant ?? 0));
+  const v = Math.max(0, Math.min(24, e.state.variant ?? 0));
   let r = 0.28;
   let aoRx = 0.55;
   let aoRz = 0.55;
@@ -1913,6 +1919,24 @@ function makeLamp(ctx: EntityCtx, e: Entity): void {
         occupant: null,
       },
     );
+  } else if (v === RURAL_VARIANTS.hutLv1 || v === RURAL_VARIANTS.farmhouseLv2 || v === RURAL_VARIANTS.homesteadLv3) {
+    const level: 1 | 2 | 3 = v === RURAL_VARIANTS.hutLv1 ? 1 : v === RURAL_VARIANTS.farmhouseLv2 ? 2 : 3;
+    buildRuralCottage(kit, level, rng);
+    r = level === 3 ? 2.0 : 1.55;
+    aoRx = level === 3 ? 2.25 : 1.75;
+    aoRz = level === 3 ? 1.85 : 1.45;
+    aoStrength = 0.28;
+    pickBox = new THREE.Box3(
+      new THREE.Vector3(level === 3 ? -1.85 : -1.4, 0, -1.25),
+      new THREE.Vector3(level === 3 ? 2.55 : 1.45, level >= 2 ? 3.2 : 2.8, 1.6),
+    );
+  } else if (v === RURAL_VARIANTS.veggiePlot || v === RURAL_VARIANTS.wheatField) {
+    buildFarmlandPlot(kit, v === RURAL_VARIANTS.veggiePlot ? 'veggie' : 'wheat', rng);
+    r = 1.4;
+    aoRx = 1.55;
+    aoRz = 1.3;
+    aoStrength = 0.2;
+    pickBox = new THREE.Box3(new THREE.Vector3(-1.3, 0, -1.05), new THREE.Vector3(1.3, 1.15, 1.05));
   }
 
   const group = kit.build(`lamp-${e.id}`);
