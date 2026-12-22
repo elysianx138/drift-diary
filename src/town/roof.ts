@@ -679,11 +679,11 @@ export function buildRoof(kit: Kit, rng: Rng, grid: Grid, spec: RoofSpec, tagOf:
             Y + roofBias + SLOPE * sTop + _N.y * tileLift + row * 0.0012,
             tz + _N.z * tileLift,
           );
-          _m.multiply(_b).multiply(_kick).multiply(_rz.makeRotationZ(rng.jitter(0.035)));
+          _m.multiply(_b).multiply(_kick).multiply(_rz.makeRotationZ(rng.jitter(0.014)));
           const pc = pal[o >> 1];
-          const c = vary(pc.base, rng, 0.055, 0.05, 0.012);
-          c.lerp(pc.dark, (1 - row / rows) * 0.25);
-          if (rng.chance(0.05)) c.multiplyScalar(rng.chance(0.5) ? 1.12 : 0.88);
+          const c = vary(pc.base, rng, 0.022, 0.022, 0.005);
+          c.lerp(pc.dark, (1 - row / rows) * 0.16);
+          if (rng.chance(0.03)) c.multiplyScalar(rng.chance(0.5) ? 1.045 : 0.955);
           kit.addShingle('tileLite', _m, c);
         }
         along += segLen;
@@ -721,7 +721,7 @@ export function buildRoof(kit: Kit, rng: Rng, grid: Grid, spec: RoofSpec, tagOf:
     _q.setFromUnitVectors(_up, _dir);
     _m.compose(new THREE.Vector3(mx, Y + roofBias + SLOPE * dc + 0.06, mz), _q, new THREE.Vector3(1, 1, 1));
     for (let k = 0; k < 16; k++) caps.mats.push(_m.elements[k]);
-    const c = vary(palAt(mx, mz).ridge, rng, 0.03, 0.03, 0.006);
+    const c = vary(palAt(mx, mz).ridge, rng, 0.014, 0.015, 0.003);
     caps.cols.push(c.r, c.g, c.b);
   };
   for (let j = 0; j < r.nz; j++) {

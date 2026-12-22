@@ -44,7 +44,7 @@ export function shingleGeometry(kind: ShingleKind): THREE.BufferGeometry {
     s.lineTo(w / 2, 0);
     s.lineTo(-w / 2, 0);
   }
-  const g = kind === 'tileLite' ? extrude(s, 0.028, 0.012, 1, 3) : extrude(s, 0.028, 0.012, 2, 10);
+  const g = kind === 'tileLite' ? extrude(s, 0.028, 0.012, 1, 5) : extrude(s, 0.028, 0.012, 2, 10);
   g.translate(0, 0, 0.026);
   const b = new GeoBuilder();
   b.add(g, { color: '#ffffff' });
