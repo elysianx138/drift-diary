@@ -380,7 +380,7 @@ const _col = new THREE.Color();
 
 export class Terrain {
   readonly group = new THREE.Group();
-  readonly material = makeMaterial({ underwater: true, painterly: 0.16, painterlyScale: 1.1, roughness: 0.95 });
+  readonly material = makeMaterial({ underwater: true, painterly: 0.09, painterlyScale: 0.72, roughness: 0.94 });
   /** 升降动画落定的一块地（草、花、景物这时才重新贴地） */
   onSettled: (r: Rect) => void = () => {};
   /** 每帧显示高度变化的范围（海水深浅贴图跟着更新） */
