@@ -29,13 +29,13 @@ export interface RoadStyle {
 }
 
 export const ROAD_STYLES: RoadStyle[] = [
-  { kind: 'dirt', label: tr('乡村小路', 'Dirt Path'), halfW: 0.82, color: '#cfa97c', accent: '#8f643e' },
-  { kind: 'stone', label: tr('石板路', 'Cobble'), halfW: 1.0, color: '#dbd1be', accent: '#988f82' },
-  { kind: 'brick', label: tr('灯笼街', 'Lantern St'), halfW: 1.06, color: '#efe5d2', accent: '#f08368' },
-  { kind: 'garden', label: tr('汀步花径', 'Garden Path'), halfW: 0.86, color: '#8ac274', accent: '#f3a4bc' },
-  { kind: 'modern', label: tr('现代道路', 'Avenue'), halfW: 1.18, color: '#535762', accent: '#f5efe4' },
-  { kind: 'wood', label: tr('木栈道', 'Boardwalk'), halfW: 0.88, color: '#c99b6c', accent: '#7c5536' },
-  { kind: 'rail', label: tr('海边铁轨', 'Sea Rail'), halfW: 0.88, color: '#8a735b', accent: '#788492' },
+  { kind: 'dirt', label: tr('乡村小路', 'Dirt Path'), halfW: 0.82, color: '#cfb088', accent: '#96724f' },
+  { kind: 'stone', label: tr('石板路', 'Cobble'), halfW: 1.0, color: '#dad2c2', accent: '#9b9386' },
+  { kind: 'brick', label: tr('暖灯巷', 'Lantern St'), halfW: 1.06, color: '#ede4d3', accent: '#d68c72' },
+  { kind: 'garden', label: tr('汀步花径', 'Garden Path'), halfW: 0.86, color: '#9ab987', accent: '#e5aebf' },
+  { kind: 'modern', label: tr('现代道路', 'Avenue'), halfW: 1.18, color: '#646870', accent: '#f2ece0' },
+  { kind: 'wood', label: tr('木栈道', 'Boardwalk'), halfW: 0.88, color: '#c8a074', accent: '#835e3e' },
+  { kind: 'rail', label: tr('乡间铁轨', 'Country Rail'), halfW: 0.88, color: '#8f7b65', accent: '#7e8894' },
 ];
 
 const STYLE_MAP = new Map<RoadKind, RoadStyle>(ROAD_STYLES.map((s) => [s.kind, s]));

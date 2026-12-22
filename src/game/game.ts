@@ -116,7 +116,7 @@ export class Game {
   private ghostVisible = false;
   private placeRot = 0;
   /** 各大类当前选中的二级细分款式（-1 表示随机款式） */
-  subVariants: Record<Kind, number> = { tree: 4, flowers: 0, pond: 3, lamp: 10 };
+  subVariants: Record<Kind, number> = { tree: 0, flowers: 0, pond: 4, lamp: 0 };
   /** 地标工具当前选中的独立 3D 地标实体编号（null 表示使用房块地标 sunroom/clocktower/lighthouse） */
   landmarkEntityVariant: number | null = null;
   private drag: { e: Entity; from: Pose; offX: number; offZ: number; verdict: Verdict; bad: boolean } | null = null;

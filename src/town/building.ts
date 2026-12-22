@@ -61,19 +61,19 @@ export interface BlockColor {
 }
 
 export const BLOCK_COLORS: BlockColor[] = [
-  // 0~5：小镇商铺（保留旧存档 0~4 索引兼容，新增 5=月光邮局）
-  { label: tr('烘焙坊', 'Bakery'), wall: P.plasterCream, roof: '#d27358', shutter: P.shutterSage, door: '#6f93b8', trim: '#b98b62', awning: '#d9826b', alwaysShop: true },
-  { label: tr('咖啡馆', 'Cafe'), wall: P.plasterPink, roof: P.roofTeal, shutter: P.trimWhite, door: P.doorTeal, trim: P.trimWhite, awning: '#5f9ea3', alwaysShop: true },
-  { label: tr('鲜花铺', 'Florist'), wall: P.plasterMint, roof: P.roofCoral, shutter: P.shutterBlue, door: '#c98a5e', trim: P.trimWhite, awning: '#e99a8a', alwaysShop: true },
-  { label: tr('晴空冰屋', 'Gelato Shop'), wall: '#f4dcab', roof: P.roofSlate, shutter: P.shutterSage, door: P.doorBlue, trim: '#b98b62', awning: '#7a93a8' },
-  { label: tr('海风书屋', 'Bookshop'), wall: '#d5e2ea', roof: '#d27358', shutter: P.trimWhite, door: '#d27358', trim: P.trimWhite, awning: '#d27358' },
-  { label: tr('海风邮局', 'Post Office'), wall: '#f5efe0', roof: '#4b7f6e', shutter: '#d87664', door: '#d46252', trim: P.trimWhite, awning: '#4b7f6e', alwaysShop: true },
-  // 6~8：三款纯温馨海岛民居（永远保持居家感，带烟囱/花箱/小阳台）
-  { label: tr('奶油小木屋', 'Cottage'), wall: '#f8efe0', roof: '#d27358', shutter: P.shutterSage, door: '#b37b4c', trim: '#b98b62', awning: '#d9826b', residential: true },
-  { label: tr('海风阳台居', 'Balcony Home'), wall: '#f7dcd6', roof: '#4f8d93', shutter: P.trimWhite, door: '#4f8d93', trim: P.trimWhite, awning: '#5f9ea3', residential: true },
-  { label: tr('暖阳阁楼屋', 'Attic Cottage'), wall: '#f6e0b3', roof: '#647b94', shutter: P.shutterSage, door: '#6e8ead', trim: '#b98b62', awning: '#7a93a8', residential: true },
-  // 9：专属透明玻璃阳光花房地标
-  { label: tr('阳光花房', 'Sunroom'), wall: P.plasterMint, roof: P.roofCoral, shutter: P.trimWhite, door: '#c98a5e', trim: P.trimWhite, awning: '#8bc4a8', residential: true },
+  // 0~5：农村田园乡间小铺（保留旧存档 0~5 索引 100% 兼容）
+  { label: tr('乡村烘焙坊', 'Village Bakery'), wall: '#f4ecda', roof: '#c87e64', shutter: '#88a38c', door: '#9a6f4c', trim: '#ab835c', awning: '#c9886b', alwaysShop: true },
+  { label: tr('乡间茶咖', 'Country Cafe'), wall: '#efe4cf', roof: '#6f8e82', shutter: '#f5efe2', door: '#6f8e82', trim: '#b08a64', awning: '#7b9a8d', alwaysShop: true },
+  { label: tr('田野花房', 'Meadow Florist'), wall: '#f2ebdb', roof: '#b58565', shutter: '#87a189', door: '#9c724e', trim: '#f5efe2', awning: '#c49573', alwaysShop: true },
+  { label: tr('牧场奶屋', 'Dairy Creamery'), wall: '#f3e6ca', roof: '#748594', shutter: '#88a38c', door: '#7c8e9e', trim: '#ab835c', awning: '#8596a3' },
+  { label: tr('乡间书屋', 'Village Books'), wall: '#eae3d3', roof: '#be7b63', shutter: '#f5efe2', door: '#966c49', trim: '#f5efe2', awning: '#b87c64' },
+  { label: tr('乡村邮局', 'Village Post'), wall: '#f4edd9', roof: '#638474', shutter: '#c67e66', door: '#b86c57', trim: '#f5efe2', awning: '#6c8c7c', alwaysShop: true },
+  // 6~8：三款统一暖色系田园农舍（带烟囱/花箱/原木窗框）
+  { label: tr('奶油农舍', 'Meadow Cottage'), wall: '#f5eedc', roof: '#c67d64', shutter: '#88a38c', door: '#9a704c', trim: '#ab835c', awning: '#c8886c', residential: true },
+  { label: tr('溪畔木屋', 'Creekside Home'), wall: '#efe5d0', roof: '#6d8c84', shutter: '#f5efe2', door: '#759189', trim: '#b08a64', awning: '#7c9b92', residential: true },
+  { label: tr('麦浪阁楼屋', 'Harvest Attic'), wall: '#f2e4c4', roof: '#758695', shutter: '#88a38c', door: '#7a8d9c', trim: '#ab835c', awning: '#8494a2', residential: true },
+  // 9：专属透明玻璃阳光温室地标
+  { label: tr('阳光温室', 'Sunroom'), wall: '#eef0e2', roof: '#c48970', shutter: '#f5efe2', door: '#9e7552', trim: '#f5efe2', awning: '#94b098', residential: true },
 ];
 
 /** 门前 1.4 米处离小路这么近，算「临街」（门口的踏脚石能连上小路） */
@@ -83,10 +83,10 @@ const SHOP_WALL = 2.3;
 
 const STONES = [P.stone, P.stoneWarm, '#b9b2a5', '#cbc1b0', '#d6ccbb', '#aea596'];
 const BOX_FLOWERS = [
-  [P.flowerRose, '#ff8fa8', '#fff4f4', P.flowerCoral],
-  [P.flowerYellow, '#fff4d6', P.flowerCoral],
-  [P.flowerLavender, '#c9b3f0', '#fff4f4'],
-  [P.flowerPink, '#ffd1e3', '#fff4f4'],
+  [P.flowerRose, '#e8a8b5', '#f5efe4', P.flowerCoral],
+  [P.flowerYellow, '#f4ebd4', P.flowerCoral],
+  [P.flowerLavender, '#c5b8de', '#f5efe4'],
+  [P.flowerPink, '#edd0da', '#f5efe4'],
 ];
 
 /** 稳定的整数散列：同一格、同一面墙、同一层永远得到同一扇窗 */

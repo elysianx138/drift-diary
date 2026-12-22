@@ -424,162 +424,85 @@ const LANDMARK_ITEMS: LandmarkChoice[] = [
     group: 'classic',
     blockMode: 'sunroom',
     label: '阳光花房',
-    tip: '海岛经典 · 玻璃花房',
-    svg: `<svg viewBox="0 0 28 28"><path d="M5 14a9 9 0 0 1 18 0z" fill="#dff5f0" stroke="#7eb8a8" stroke-width="1.3"/><rect x="5" y="14" width="18" height="10" rx="1.2" fill="#eaf8f4" stroke="#7eb8a8" stroke-width="1.3"/><path d="M14 5v19M9.5 6.8v17.2M18.5 6.8v17.2M5 18.5h18" stroke="#ffffff" stroke-width="1.1"/><circle cx="11" cy="21" r="2.2" fill="#74b068"/><circle cx="16.5" cy="20.5" r="2.5" fill="#88c272"/><circle cx="14" cy="19.5" r="1.4" fill="#f492b6"/></svg>`,
+    tip: '田园经典 · 玻璃温室',
+    svg: `<svg viewBox="0 0 28 28"><path d="M5 14a9 9 0 0 1 18 0z" fill="#e6f0e4" stroke="#8aa892" stroke-width="1.3"/><rect x="5" y="14" width="18" height="10" rx="1.2" fill="#eef4ea" stroke="#8aa892" stroke-width="1.3"/><path d="M14 5v19M9.5 6.8v17.2M18.5 6.8v17.2M5 18.5h18" stroke="#ffffff" stroke-width="1.1"/><circle cx="11" cy="21" r="2.2" fill="#82a67a"/><circle cx="16.5" cy="20.5" r="2.5" fill="#99b884"/><circle cx="14" cy="19.5" r="1.4" fill="#e8a8b5"/></svg>`,
   },
   {
     id: 'clocktower',
     group: 'classic',
     blockMode: 'clocktower',
     label: '四面钟楼',
-    tip: '海岛经典 · 四层钟楼',
-    svg: `<svg viewBox="0 0 28 28"><path d="M9.5 10.5 14 3.5l4.5 7z" fill="#647b94" stroke="#4a5d73" stroke-width="1.1" stroke-linejoin="round"/><rect x="9.5" y="10.2" width="9" height="14.3" rx="1" fill="#f8efe0" stroke="#c8b393" stroke-width="1.1"/><circle cx="14" cy="14.5" r="3.1" fill="#fff6d6" stroke="#d8a248" stroke-width="1.2"/><path d="M14 14.5v-1.8M14 14.5l1.3.9" stroke="#5c4a3e" stroke-width="1.1" stroke-linecap="round"/><rect x="12.4" y="20" width="3.2" height="4.5" rx="1.4" fill="#6f93b8"/></svg>`,
+    tip: '田园经典 · 乡间钟楼',
+    svg: `<svg viewBox="0 0 28 28"><path d="M9.5 10.5 14 3.5l4.5 7z" fill="#748594" stroke="#566675" stroke-width="1.1" stroke-linejoin="round"/><rect x="9.5" y="10.2" width="9" height="14.3" rx="1" fill="#f4ecda" stroke="#c8b393" stroke-width="1.1"/><circle cx="14" cy="14.5" r="3.1" fill="#f7eed3" stroke="#cca15a" stroke-width="1.2"/><path d="M14 14.5v-1.8M14 14.5l1.3.9" stroke="#5c4a3e" stroke-width="1.1" stroke-linecap="round"/><rect x="12.4" y="20" width="3.2" height="4.5" rx="1.4" fill="#9a704c"/></svg>`,
   },
   {
     id: 'lighthouse',
     group: 'classic',
     blockMode: 'lighthouse',
     label: '海角灯塔',
-    tip: '海岛经典 · 旋转光束灯塔',
-    svg: `<svg viewBox="0 0 28 28"><circle cx="14" cy="9.5" r="5.5" fill="#ffe7a3" opacity="0.65"/><path d="M10 24.5h8l-1.3-12h-5.4z" fill="#fffaf0" stroke="#7d8a96" stroke-width="1.1" stroke-linejoin="round"/><path d="M10.8 18.6h6.4" stroke="#d46c54" stroke-width="2.6"/><rect x="11.2" y="9" width="5.6" height="3.5" rx="0.8" fill="#ffe188" stroke="#7d8a96" stroke-width="1"/><path d="M9.8 9.2 14 5l4.2 4.2z" fill="#d46c54" stroke="#a64b37" stroke-width="1" stroke-linejoin="round"/><path d="M6.5 24.8h15" stroke="#7aaeb0" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+    tip: '田园经典 · 海岸灯塔',
+    svg: `<svg viewBox="0 0 28 28"><circle cx="14" cy="9.5" r="5.5" fill="#f5e3ad" opacity="0.6"/><path d="M10 24.5h8l-1.3-12h-5.4z" fill="#f6efe2" stroke="#8a8c8a" stroke-width="1.1" stroke-linejoin="round"/><path d="M10.8 18.6h6.4" stroke="#c87e64" stroke-width="2.6"/><rect x="11.2" y="9" width="5.6" height="3.5" rx="0.8" fill="#f2d88b" stroke="#8a8c8a" stroke-width="1"/><path d="M9.8 9.2 14 5l4.2 4.2z" fill="#c87e64" stroke="#9e5e49" stroke-width="1" stroke-linejoin="round"/><path d="M6.5 24.8h15" stroke="#88b0af" stroke-width="1.5" stroke-linecap="round"/></svg>`,
   },
   {
     id: 'lm-15',
     group: 'classic',
     entityVariant: 15,
     label: '荷兰大风车',
-    tip: '海岛经典 · R 旋转',
-    svg: `<svg viewBox="0 0 28 28"><path d="M9.5 24.5h9l-1.6-13.5h-5.8z" fill="#f7efe0" stroke="#c5b49b" stroke-width="1.1" stroke-linejoin="round"/><path d="M10.2 11.2 14 6.8l3.8 4.4z" fill="#c85e49" stroke="#9e4332" stroke-width="1" stroke-linejoin="round"/><rect x="12.6" y="19.5" width="2.8" height="5" rx="1.2" fill="#cf644c"/><path d="M6.2 4.8 21.8 20.4M21.8 4.8 6.2 20.4" stroke="#8a5d3b" stroke-width="1.8" stroke-linecap="round"/><path d="M7.2 5.8 12.6 11.2M20.8 5.8 15.4 11.2M7.2 19.4 12.6 14M20.8 19.4 15.4 14" stroke="#fff4dc" stroke-width="2.6" stroke-linecap="round" opacity="0.88"/><circle cx="14" cy="12.6" r="1.7" fill="#e6b856"/></svg>`,
-  },
-  {
-    id: 'lm-16',
-    group: 'classic',
-    entityVariant: 16,
-    label: '中式古塔',
-    tip: '海岛经典 · R 旋转',
-    svg: `<svg viewBox="0 0 28 28"><path d="M14 3.5v3" stroke="#e6bc52" stroke-width="1.5" stroke-linecap="round"/><path d="M10.5 8.5 14 6l3.5 2.5z" fill="#3b7369"/><rect x="11.4" y="8.4" width="5.2" height="3.2" fill="#f7efe0" stroke="#c43e32" stroke-width="0.9"/><path d="M8.5 13 14 10.6 19.5 13z" fill="#3b7369"/><rect x="10.4" y="12.8" width="7.2" height="3.6" fill="#f7efe0" stroke="#c43e32" stroke-width="0.9"/><path d="M6.8 18 14 15.4 21.2 18z" fill="#3b7369"/><rect x="9.4" y="17.8" width="9.2" height="4.8" fill="#f7efe0" stroke="#c43e32" stroke-width="0.9"/><rect x="12.8" y="19.6" width="2.4" height="3" fill="#ffdc8a"/><path d="M6.5 23.8h15" stroke="#d8cfc0" stroke-width="2" stroke-linecap="round"/></svg>`,
-  },
-  {
-    id: 'lm-17',
-    group: 'wonder',
-    entityVariant: 17,
-    label: '星海天文台',
-    tip: '筑梦奇观（限 1 座）· 建成 12 层建筑或 15 格街巷解锁 · R 旋转',
-    lockedTag: '实力解锁',
-    svg: `<svg viewBox="0 0 28 28"><path d="M16.5 10.5 23 4.5" stroke="#b8e2ff" stroke-width="2.6" stroke-linecap="round" opacity="0.6"/><path d="M7.5 15a6.5 6.5 0 0 1 13 0z" fill="#fcfaf4" stroke="#d4cbb8" stroke-width="1.1"/><path d="M15.2 11.4 20 6.8" stroke="#e6bc58" stroke-width="2.2" stroke-linecap="round"/><rect x="7.5" y="15" width="13" height="8.5" rx="1" fill="#f5efe2" stroke="#c8beac" stroke-width="1.1"/><path d="M7.5 15h13" stroke="#e6bd5e" stroke-width="1.3"/><rect x="12.2" y="18.2" width="3.6" height="5.2" rx="1.4" fill="#537398"/><circle cx="7" cy="7" r="1.2" fill="#ffe58c"/><circle cx="22.5" cy="11" r="1" fill="#ffe58c"/></svg>`,
-  },
-  {
-    id: 'lm-18',
-    group: 'event',
-    entityVariant: 18,
-    label: '初雪圣诞树',
-    tip: '活动限定（限 1 座）· 凭活动礼券解锁 · R 旋转',
-    lockedTag: '初雪限定',
-    svg: `<svg viewBox="0 0 28 28"><rect x="12.8" y="21" width="2.4" height="3.2" fill="#7a5236"/><path d="M14 6.8 6.5 21.5h15z" fill="#2f6d4c"/><path d="M14 6.8 8.2 16.8h11.6z" fill="#3b7e58"/><path d="M14 6.8 10.4 12.2h7.2z" fill="#f4f8fc" opacity="0.88"/><circle cx="14" cy="5.5" r="2.1" fill="#ffe57a"/><circle cx="11.5" cy="14.5" r="1.2" fill="#ff6b78"/><circle cx="16.4" cy="15.8" r="1.2" fill="#ffd85e"/><circle cx="13.5" cy="18.6" r="1.2" fill="#8ce0f5"/><rect x="7.5" y="21.2" width="3.2" height="2.8" rx="0.5" fill="#dc5252"/><rect x="17.3" y="21.2" width="3.2" height="2.8" rx="0.5" fill="#f2c85b"/></svg>`,
-  },
-  {
-    id: 'lm-19',
-    group: 'event',
-    entityVariant: 19,
-    label: '星海神树',
-    tip: '活动限定（限 1 座）· 凭活动礼券解锁 · R 旋转',
-    lockedTag: '小岛限定',
-    svg: `<svg viewBox="0 0 28 28"><ellipse cx="14" cy="23.4" rx="8.5" ry="2.2" fill="#a8d8ff" stroke="#dcd4e8" stroke-width="1"/><path d="M13 23 13.5 14.5h1.2l.5 8.5z" fill="#e6e0ee"/><circle cx="14" cy="10.8" r="6.4" fill="#92b2ec"/><circle cx="9.8" cy="12" r="4.2" fill="#b89ef2"/><circle cx="18.2" cy="12" r="4.2" fill="#9fdcf5"/><circle cx="14" cy="8.5" r="3.6" fill="#e5ccff"/><circle cx="10" cy="15.8" r="1.1" fill="#ffe688"/><circle cx="18" cy="15.6" r="1.1" fill="#ffe688"/><path d="M15.2 4.8a2.5 2.5 0 1 0 1.8 4 2 2 0 1 1-1.8-4z" fill="#ffe588"/></svg>`,
+    tip: '田园经典 · 乡间风车磨坊 · R 旋转',
+    svg: `<svg viewBox="0 0 28 28"><path d="M9.5 24.5h9l-1.6-13.5h-5.8z" fill="#f4ecda" stroke="#c5b49b" stroke-width="1.1" stroke-linejoin="round"/><path d="M10.2 11.2 14 6.8l3.8 4.4z" fill="#c47b63" stroke="#965946" stroke-width="1" stroke-linejoin="round"/><rect x="12.6" y="19.5" width="2.8" height="5" rx="1.2" fill="#9c7250"/><path d="M6.2 4.8 21.8 20.4M21.8 4.8 6.2 20.4" stroke="#8a6344" stroke-width="1.8" stroke-linecap="round"/><path d="M7.2 5.8 12.6 11.2M20.8 5.8 15.4 11.2M7.2 19.4 12.6 14M20.8 19.4 15.4 14" stroke="#f6efe0" stroke-width="2.6" stroke-linecap="round" opacity="0.88"/><circle cx="14" cy="12.6" r="1.7" fill="#deb868"/></svg>`,
   },
 ];
 
-/** 生活抽屉：庭院小品（8款，含沙滩遮阳伞 / 发光贩卖机 / 铁道候车亭 / 许愿绘马架）+ 童话游乐（5款，含动态摩天轮），全套手绘 SVG */
+/** 生活抽屉：统一农村田园庭院小品与雅趣（保留旧存档全部变体渲染兼容，隐藏违和城市/神道/游乐园件） */
 const LIFE_ITEMS: { variant: number; group: 'cozy' | 'play'; label: string; tip: string; svg: string }[] = [
-  {
-    variant: 10,
-    group: 'cozy',
-    label: '沙滩遮阳伞',
-    tip: '庭院小品 · 可放沙滩 · R 旋转',
-    svg: `<svg viewBox="0 0 28 28"><ellipse cx="14" cy="22.8" rx="10.5" ry="3.2" fill="#f1d79d"/><path d="M14 11v11" stroke="#c8beac" stroke-width="1.4" stroke-linecap="round"/><path d="M5.2 13.4a9.2 7.2 0 0 1 17.6 0z" fill="#69b8e2" stroke="#4c96be" stroke-width="0.9" stroke-linejoin="round"/><path d="M10.4 13.4c.5-3.6 1.8-6 3.6-6.2 1.8.2 3.1 2.6 3.6 6.2z" fill="#fffaf2"/><circle cx="14" cy="6.6" r="1.2" fill="#f2c862"/><path d="M6.2 21.8h5.5l1.2-2.6M21.8 21.8h-5.5l-1.2-2.6" fill="none" stroke="#c79765" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.2 20.5h4.2" stroke="#96dfd2" stroke-width="1.4" stroke-linecap="round"/><path d="M16.6 20.5h4.2" stroke="#ffe28c" stroke-width="1.4" stroke-linecap="round"/></svg>`,
-  },
-  {
-    variant: 11,
-    group: 'cozy',
-    label: '发光贩卖机',
-    tip: '庭院小品 · R 旋转',
-    svg: `<svg viewBox="0 0 28 28"><rect x="6.5" y="5" width="12.5" height="19.5" rx="2" fill="#faf4e8" stroke="#9ea6ae" stroke-width="1.1"/><rect x="6.5" y="5" width="12.5" height="3.2" rx="1.6" fill="#6cb8b4"/><rect x="8.2" y="9.4" width="9.1" height="7.4" rx="1" fill="#fff2cc" stroke="#d9c698" stroke-width="0.8"/><circle cx="10.2" cy="11.6" r="1.1" fill="#ff8fab"/><circle cx="12.8" cy="11.6" r="1.1" fill="#6ec4f2"/><circle cx="15.3" cy="11.6" r="1.1" fill="#72cc84"/><circle cx="10.2" cy="14.6" r="1.1" fill="#ffd652"/><circle cx="12.8" cy="14.6" r="1.1" fill="#ff9e70"/><circle cx="15.3" cy="14.6" r="1.1" fill="#ff8fab"/><rect x="8.5" y="19.6" width="8.5" height="2.8" rx="0.8" fill="#525a64"/><rect x="20.4" y="14.6" width="3.8" height="9.8" rx="1.2" fill="#e6ecee" stroke="#9ea6ae" stroke-width="0.9"/><rect x="20.2" y="14.2" width="4.2" height="2.2" rx="0.8" fill="#6cb8b4"/></svg>`,
-  },
-  {
-    variant: 12,
-    group: 'cozy',
-    label: '铁道候车亭',
-    tip: '庭院小品 · R 旋转',
-    svg: `<svg viewBox="0 0 28 28"><path d="M4.2 10.6 19.6 8.2v2.4L4.2 12.6z" fill="#4f7f88" stroke="#396068" stroke-width="0.9" stroke-linejoin="round"/><rect x="6.2" y="11.8" width="1.6" height="11.2" fill="#8f6342"/><rect x="16.4" y="10.4" width="1.6" height="12.6" fill="#8f6342"/><rect x="7.8" y="13" width="8.6" height="5" rx="0.6" fill="#c6e8f0" stroke="#e8dfd0" stroke-width="0.9"/><rect x="7.8" y="18.6" width="8.6" height="2" rx="0.6" fill="#d7a874"/><circle cx="12" cy="12.4" r="1.4" fill="#ffd984"/><path d="M22 12v11" stroke="#5b6672" stroke-width="1.3" stroke-linecap="round"/><rect x="19.5" y="12.2" width="5" height="3.2" rx="0.7" fill="#fffcf5" stroke="#4682a4" stroke-width="0.9"/><rect x="19.8" y="12.5" width="4.4" height="1" fill="#4682a4"/><path d="M3.5 23.4h21" stroke="#c8bfb0" stroke-width="1.6" stroke-linecap="round"/></svg>`,
-  },
-  {
-    variant: 13,
-    group: 'cozy',
-    label: '许愿绘马架',
-    tip: '庭院小品 · R 旋转',
-    svg: `<svg viewBox="0 0 28 28"><path d="M4.5 10.4 14 5.4l9.5 5z" fill="#4f5058" stroke="#383940" stroke-width="1" stroke-linejoin="round"/><rect x="7.2" y="10.2" width="1.8" height="13.8" fill="#b84234"/><rect x="19" y="10.2" width="1.8" height="13.8" fill="#b84234"/><path d="M8.5 13.6h11M8.5 18.2h11" stroke="#7c5338" stroke-width="1.1"/><g fill="#f3d8a0" stroke="#c49e62" stroke-width="0.6"><rect x="9.6" y="14.2" width="2.2" height="2.8" rx="0.4"/><rect x="12.9" y="14.2" width="2.2" height="2.8" rx="0.4"/><rect x="16.2" y="14.2" width="2.2" height="2.8" rx="0.4"/><rect x="10.6" y="18.8" width="2.2" height="2.8" rx="0.4"/><rect x="14.8" y="18.8" width="2.2" height="2.8" rx="0.4"/></g><circle cx="6.2" cy="11.8" r="1.4" fill="#ffcf76"/><circle cx="21.8" cy="11.8" r="1.4" fill="#ffcf76"/></svg>`,
-  },
   {
     variant: 0,
     group: 'cozy',
     label: '复古街灯',
     tip: '庭院小品',
-    svg: `<svg viewBox="0 0 28 28"><circle cx="14" cy="10" r="6" fill="#ffe49e" opacity="0.5"/><rect x="13" y="13.5" width="2" height="10.5" fill="#4c4852"/><rect x="11" y="23" width="6" height="1.8" rx="0.9" fill="#9d9283"/><path d="M10.8 13.5h6.4l.8-4.8h-8z" fill="#ffcf72" stroke="#4c4852" stroke-width="1.1" stroke-linejoin="round"/><path d="M9.4 8.8 14 5.2l4.6 3.6z" fill="#4c4852"/></svg>`,
-  },
-  {
-    variant: 3,
-    group: 'cozy',
-    label: '月亮花灯',
-    tip: '庭院小品',
-    svg: `<svg viewBox="0 0 28 28"><circle cx="15" cy="10.8" r="6.2" fill="#ffe69c" opacity="0.48"/><path d="M12.5 24V15.5" stroke="#5a505c" stroke-width="1.6" stroke-linecap="round"/><path d="M15.8 5.6a5.4 5.4 0 1 0 4 8.8 4.4 4.4 0 1 1-4-8.8z" fill="#f7c85c" stroke="#c99532" stroke-width="0.9"/><circle cx="12.5" cy="17.8" r="1.7" fill="#f492b6"/><circle cx="10.5" cy="19.5" r="1.4" fill="#6aa557"/><circle cx="19.5" cy="8.2" r="1" fill="#fff3b0"/></svg>`,
+    svg: `<svg viewBox="0 0 28 28"><circle cx="14" cy="10" r="6" fill="#f5df9f" opacity="0.5"/><rect x="13" y="13.5" width="2" height="10.5" fill="#524d52"/><rect x="11" y="23" width="6" height="1.8" rx="0.9" fill="#a29789"/><path d="M10.8 13.5h6.4l.8-4.8h-8z" fill="#f2ca78" stroke="#524d52" stroke-width="1.1" stroke-linejoin="round"/><path d="M9.4 8.8 14 5.2l4.6 3.6z" fill="#524d52"/></svg>`,
   },
   {
     variant: 4,
     group: 'cozy',
     label: '草莓野餐',
     tip: '庭院小品',
-    svg: `<svg viewBox="0 0 28 28"><path d="M4.5 21.5 9.5 14h9l5 7.5z" fill="#fbd2de" stroke="#e49bb2" stroke-width="1" stroke-linejoin="round"/><path d="M9.5 14l-1.5 7.5M14 14v7.5M18.5 14l1.5 7.5M6.8 17.8h14.4" stroke="#fffaf2" stroke-width="1.1"/><rect x="10.5" y="13.5" width="7" height="4.4" rx="1" fill="#d9a56e" stroke="#a67342" stroke-width="0.9"/><path d="M11.6 13.5a2.4 2.8 0 0 1 4.8 0" fill="none" stroke="#a67342" stroke-width="1.2"/><circle cx="18.8" cy="17" r="1.7" fill="#fffaf0"/><circle cx="18.8" cy="15.8" r="0.9" fill="#eb5e74"/></svg>`,
+    svg: `<svg viewBox="0 0 28 28"><path d="M4.5 21.5 9.5 14h9l5 7.5z" fill="#f0d9d2" stroke="#cfa99e" stroke-width="1" stroke-linejoin="round"/><path d="M9.5 14l-1.5 7.5M14 14v7.5M18.5 14l1.5 7.5M6.8 17.8h14.4" stroke="#faf3e8" stroke-width="1.1"/><rect x="10.5" y="13.5" width="7" height="4.4" rx="1" fill="#cfa272" stroke="#9e7246" stroke-width="0.9"/><path d="M11.6 13.5a2.4 2.8 0 0 1 4.8 0" fill="none" stroke="#9e7246" stroke-width="1.2"/><circle cx="18.8" cy="17" r="1.7" fill="#faf4e8"/><circle cx="18.8" cy="15.8" r="0.9" fill="#d97682"/></svg>`,
   },
   {
     variant: 5,
     group: 'cozy',
     label: '篝火露营',
     tip: '庭院小品',
-    svg: `<svg viewBox="0 0 28 28"><path d="M5 21.5 12 8.2l7 13.3z" fill="#f7efe0" stroke="#c4b299" stroke-width="1.1" stroke-linejoin="round"/><path d="M12 13.5 9.4 21.5h5.2z" fill="#6b5e54"/><path d="M21 21.8c-1.8 0-2.6-1.4-2.2-3.2.4-1.5 1.8-2.4 2.2-3.8.5 1.3 1.9 2.2 2.2 3.8.4 1.8-.4 3.2-2.2 3.2z" fill="#ff9442"/><path d="M21 21.2c-.8 0-1.2-.7-1-1.6.2-.8.8-1.2 1-1.9.3.7.8 1.1 1 1.9.2.9-.2 1.6-1 1.6z" fill="#ffe478"/><circle cx="18.8" cy="22.4" r="1.2" fill="#8c8478"/><circle cx="23.2" cy="22.4" r="1.2" fill="#8c8478"/></svg>`,
+    svg: `<svg viewBox="0 0 28 28"><path d="M5 21.5 12 8.2l7 13.3z" fill="#f2eadb" stroke="#c0b098" stroke-width="1.1" stroke-linejoin="round"/><path d="M12 13.5 9.4 21.5h5.2z" fill="#6b5e54"/><path d="M21 21.8c-1.8 0-2.6-1.4-2.2-3.2.4-1.5 1.8-2.4 2.2-3.8.5 1.3 1.9 2.2 2.2 3.8.4 1.8-.4 3.2-2.2 3.2z" fill="#eb9852"/><path d="M21 21.2c-.8 0-1.2-.7-1-1.6.2-.8.8-1.2 1-1.9.3.7.8 1.1 1 1.9.2.9-.2 1.6-1 1.6z" fill="#f5dc82"/><circle cx="18.8" cy="22.4" r="1.2" fill="#8f877b"/><circle cx="23.2" cy="22.4" r="1.2" fill="#8f877b"/></svg>`,
   },
   {
-    variant: 14,
-    group: 'play',
-    label: '浪漫摩天轮',
-    tip: '童话游乐 · R 旋转',
-    svg: `<svg viewBox="0 0 28 28"><path d="M9 24.5 14 13l5 11.5" fill="none" stroke="#c8beac" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="14" cy="12.5" r="7.5" fill="none" stroke="#e8c87e" stroke-width="1.5"/><path d="M14 5v15M6.5 12.5h15M8.7 7.2l10.6 10.6M19.3 7.2 8.7 17.8" stroke="#f0e5d0" stroke-width="0.9"/><circle cx="14" cy="12.5" r="1.8" fill="#ffe282"/><circle cx="14" cy="5.2" r="1.8" fill="#f7a3be"/><circle cx="21.2" cy="12.5" r="1.8" fill="#8dd2f2"/><circle cx="14" cy="19.8" r="1.8" fill="#ffe07c"/><circle cx="6.8" cy="12.5" r="1.8" fill="#c9aef5"/><circle cx="19" cy="7.5" r="1.5" fill="#96dcc8"/><circle cx="9" cy="7.5" r="1.5" fill="#ffb896"/></svg>`,
+    variant: 12,
+    group: 'cozy',
+    label: '铁道候车亭',
+    tip: '庭院小品 · R 旋转',
+    svg: `<svg viewBox="0 0 28 28"><path d="M4.2 10.6 19.6 8.2v2.4L4.2 12.6z" fill="#6d8c84" stroke="#516c65" stroke-width="0.9" stroke-linejoin="round"/><rect x="6.2" y="11.8" width="1.6" height="11.2" fill="#966c49"/><rect x="16.4" y="10.4" width="1.6" height="12.6" fill="#966c49"/><rect x="7.8" y="13" width="8.6" height="5" rx="0.6" fill="#d2e4e8" stroke="#e8dfd0" stroke-width="0.9"/><rect x="7.8" y="18.6" width="8.6" height="2" rx="0.6" fill="#cfa678"/><circle cx="12" cy="12.4" r="1.4" fill="#f2d288"/><path d="M22 12v11" stroke="#666e75" stroke-width="1.3" stroke-linecap="round"/><rect x="19.5" y="12.2" width="5" height="3.2" rx="0.7" fill="#faf5eb" stroke="#6a8a9c" stroke-width="0.9"/><rect x="19.8" y="12.5" width="4.4" height="1" fill="#6a8a9c"/><path d="M3.5 23.4h21" stroke="#c8bfb0" stroke-width="1.6" stroke-linecap="round"/></svg>`,
   },
   {
-    variant: 8,
-    group: 'play',
-    label: '旋转木马',
-    tip: '童话游乐',
-    svg: `<svg viewBox="0 0 28 28"><path d="M5.5 12.2 14 5.5l8.5 6.7z" fill="#f49cb8" stroke="#d47292" stroke-width="1" stroke-linejoin="round"/><path d="M11 8v4.2M14 5.8v6.4M17 8v4.2" stroke="#fffaf2" stroke-width="1.5"/><circle cx="14" cy="5" r="1.2" fill="#f2c75c"/><path d="M9.5 12.2v9M14 12.2v9M18.5 12.2v9" stroke="#e4bc64" stroke-width="1.2"/><ellipse cx="10" cy="17.5" rx="2.4" ry="1.4" fill="#fffaf2" stroke="#d8c8b6" stroke-width="0.7"/><ellipse cx="18" cy="16.4" rx="2.4" ry="1.4" fill="#ffe28c" stroke="#d8b664" stroke-width="0.7"/><rect x="6" y="21" width="16" height="2.8" rx="1.2" fill="#efe6d6" stroke="#c8b9a2" stroke-width="0.9"/></svg>`,
-  },
-  {
-    variant: 9,
-    group: 'play',
-    label: '热气球',
-    tip: '童话游乐',
-    svg: `<svg viewBox="0 0 28 28"><path d="M14 4.5c-4.5 0-7.5 3.2-7.5 7.2 0 3.6 3.5 6.5 5.2 8.2h4.6c1.7-1.7 5.2-4.6 5.2-8.2 0-4-3-7.2-7.5-7.2z" fill="#f5a2be" stroke="#d47494" stroke-width="1"/><path d="M14 4.5c-2.2 0-3.4 3.2-3.4 7.2 0 3.6 1.4 6.5 2.2 8.2h2.4c.8-1.7 2.2-4.6 2.2-8.2 0-4-1.2-7.2-3.4-7.2z" fill="#ffe58e"/><path d="M11.6 19.9l.4 2.2M16.4 19.9l-.4 2.2" stroke="#9e7450" stroke-width="1"/><rect x="11.5" y="21.8" width="5" height="2.8" rx="0.8" fill="#c79564" stroke="#8f623c" stroke-width="0.8"/></svg>`,
+    variant: 10,
+    group: 'cozy',
+    label: '沙滩遮阳伞',
+    tip: '庭院小品 · 可放沙滩 · R 旋转',
+    svg: `<svg viewBox="0 0 28 28"><ellipse cx="14" cy="22.8" rx="10.5" ry="3.2" fill="#ebd6a6"/><path d="M14 11v11" stroke="#c8beac" stroke-width="1.4" stroke-linecap="round"/><path d="M5.2 13.4a9.2 7.2 0 0 1 17.6 0z" fill="#82b0c2" stroke="#618d9e" stroke-width="0.9" stroke-linejoin="round"/><path d="M10.4 13.4c.5-3.6 1.8-6 3.6-6.2 1.8.2 3.1 2.6 3.6 6.2z" fill="#faf3e8"/><circle cx="14" cy="6.6" r="1.2" fill="#e5c372"/><path d="M6.2 21.8h5.5l1.2-2.6M21.8 21.8h-5.5l-1.2-2.6" fill="none" stroke="#c2976b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.2 20.5h4.2" stroke="#9ec9bf" stroke-width="1.4" stroke-linecap="round"/><path d="M16.6 20.5h4.2" stroke="#f0d998" stroke-width="1.4" stroke-linecap="round"/></svg>`,
   },
   {
     variant: 6,
     group: 'play',
     label: '花藤秋千',
-    tip: '童话游乐',
-    svg: `<svg viewBox="0 0 28 28"><path d="M7 23.5V9.2h14v14.3" fill="none" stroke="#f7f0e4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 23.5V9.2h14v14.3" fill="none" stroke="#c8bcab" stroke-width="0.8"/><path d="M11.2 9.4v9.2M16.8 9.4v9.2" stroke="#c9a36e" stroke-width="1.1"/><rect x="10" y="18.2" width="8" height="2.2" rx="0.8" fill="#f7f0e4" stroke="#b9a892" stroke-width="0.8"/><circle cx="8.5" cy="9" r="2.2" fill="#70ab5a"/><circle cx="14" cy="8.2" r="2.4" fill="#c7a2ee"/><circle cx="19.5" cy="9" r="2.2" fill="#f492b6"/><path d="M11 10v3.2M17 10v3.2" stroke="#c7a2ee" stroke-width="1.4" stroke-linecap="round"/></svg>`,
+    tip: '田园雅趣',
+    svg: `<svg viewBox="0 0 28 28"><path d="M7 23.5V9.2h14v14.3" fill="none" stroke="#f5eee2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 23.5V9.2h14v14.3" fill="none" stroke="#c8bcab" stroke-width="0.8"/><path d="M11.2 9.4v9.2M16.8 9.4v9.2" stroke="#c29e6e" stroke-width="1.1"/><rect x="10" y="18.2" width="8" height="2.2" rx="0.8" fill="#f5eee2" stroke="#b9a892" stroke-width="0.8"/><circle cx="8.5" cy="9" r="2.2" fill="#84a678"/><circle cx="14" cy="8.2" r="2.4" fill="#c2b0de"/><circle cx="19.5" cy="9" r="2.2" fill="#e8a8b5"/><path d="M11 10v3.2M17 10v3.2" stroke="#c2b0de" stroke-width="1.4" stroke-linecap="round"/></svg>`,
   },
   {
     variant: 7,
     group: 'play',
     label: '许愿喷泉',
-    tip: '童话游乐',
-    svg: `<svg viewBox="0 0 28 28"><ellipse cx="14" cy="21.2" rx="9.5" ry="3.4" fill="#dfd7c8" stroke="#b8afa0" stroke-width="1"/><ellipse cx="14" cy="20.6" rx="7.6" ry="2.3" fill="#7cd2cf"/><rect x="12.5" y="12.5" width="3" height="8" fill="#efe8da"/><ellipse cx="14" cy="13.5" rx="4.5" ry="1.5" fill="#e6decb" stroke="#b8afa0" stroke-width="0.8"/><path d="M14 12.2c-.2-3.4-2.4-5.2-4.5-3.4M14 12.2c.2-3.4 2.4-5.2 4.5-3.4M14 12.2V6.5" fill="none" stroke="#8ee0e8" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+    tip: '田园雅趣',
+    svg: `<svg viewBox="0 0 28 28"><ellipse cx="14" cy="21.2" rx="9.5" ry="3.4" fill="#dfd7c8" stroke="#b8afa0" stroke-width="1"/><ellipse cx="14" cy="20.6" rx="7.6" ry="2.3" fill="#8cc4c0"/><rect x="12.5" y="12.5" width="3" height="8" fill="#efe8da"/><ellipse cx="14" cy="13.5" rx="4.5" ry="1.5" fill="#e6decb" stroke="#b8afa0" stroke-width="0.8"/><path d="M14 12.2c-.2-3.4-2.4-5.2-4.5-3.4M14 12.2c.2-3.4 2.4-5.2 4.5-3.4M14 12.2V6.5" fill="none" stroke="#9ed2d8" stroke-width="1.5" stroke-linecap="round"/></svg>`,
   },
 ];
 
@@ -632,26 +555,14 @@ const WATER_BRUSH_ITEMS: { brush: WaterKind; label: string; tip: string; svg: st
     tip: '左键拖动引出石堤运河 · 右键填平',
     svg: `<svg viewBox="0 0 28 28"><rect x="3" y="4" width="22" height="20" rx="5" fill="#ded6c6"/><rect x="5" y="4.5" width="3.4" height="19" rx="1" fill="#efe8da" stroke="#b9b09f" stroke-width="0.9"/><rect x="19.6" y="4.5" width="3.4" height="19" rx="1" fill="#efe8da" stroke="#b9b09f" stroke-width="0.9"/><rect x="8.6" y="4.5" width="10.8" height="19" fill="#64b8b4"/><path d="M11 9.5c1.6-.7 3.2-.7 4.8 0M12 15.5c1.8-.7 3.4-.7 5.2 0M10.5 20.5c1.5-.6 3-.6 4.5 0" fill="none" stroke="#c4f4f0" stroke-width="1.1" stroke-linecap="round"/><circle cx="6.7" cy="9" r="1.1" fill="#c7beb0"/><circle cx="21.3" cy="19" r="1.1" fill="#c7beb0"/></svg>`,
   },
-  {
-    brush: 'onsen',
-    label: '秘境温泉',
-    tip: '左键拖动引出露天温泉 · 右键填平',
-    svg: `<svg viewBox="0 0 28 28"><ellipse cx="14" cy="18.2" rx="10.5" ry="5.6" fill="#8b867d"/><ellipse cx="14" cy="17.8" rx="8.2" ry="4.1" fill="#bfece6"/><ellipse cx="14" cy="17.5" rx="5.5" ry="2.4" fill="#dff8f5"/><circle cx="6.2" cy="16.4" r="2.2" fill="#77726a"/><circle cx="21.6" cy="16.2" r="2.3" fill="#7f7a71"/><circle cx="19.5" cy="21" r="1.9" fill="#928d83"/><path d="M10.2 13.6c-.8-1.6.8-2.8 0-4.4M14 12.6c-.8-1.8.8-3 0-4.8M17.8 13.6c-.8-1.6.8-2.8 0-4.4" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/></svg>`,
-  },
 ];
 
 const WATER_PROP_ITEMS: { variant: number; label: string; tip: string; svg: string }[] = [
   {
-    variant: 3,
-    label: '水中鸟居',
-    tip: '可放水面 · R 旋转',
-    svg: `<svg viewBox="0 0 28 28"><ellipse cx="14" cy="22.8" rx="10.5" ry="3.2" fill="#86d2cf"/><path d="M5.5 8.2Q14 10.2 22.5 8.2l.8-1.8Q14 8.2 4.7 6.4z" fill="#32343b"/><path d="M6.2 9.4h15.6v1.8H6.2z" fill="#d84737"/><rect x="7" y="13.2" width="14" height="1.8" rx="0.6" fill="#d84737"/><rect x="9.2" y="10.2" width="2" height="12.6" fill="#d84737"/><rect x="16.8" y="10.2" width="2" height="12.6" fill="#d84737"/><rect x="12.8" y="10.6" width="2.4" height="3.2" rx="0.5" fill="#2c292e" stroke="#f2c75c" stroke-width="0.7"/></svg>`,
-  },
-  {
     variant: 4,
     label: '湖心小亭',
     tip: '可放水面 · R 旋转',
-    svg: `<svg viewBox="0 0 28 28"><ellipse cx="14" cy="23.2" rx="10.5" ry="3" fill="#86d2cf"/><path d="M5.5 13 14 6.2 22.5 13z" fill="#c86a51" stroke="#9e4d38" stroke-width="1.1" stroke-linejoin="round"/><circle cx="14" cy="5.6" r="1.2" fill="#f2c75c"/><rect x="8" y="13" width="12" height="1.4" fill="#f3ead9"/><rect x="9" y="14.2" width="1.5" height="6.2" fill="#b8503e"/><rect x="17.5" y="14.2" width="1.5" height="6.2" fill="#b8503e"/><circle cx="14" cy="15.8" r="1.6" fill="#ffd47e"/><rect x="7" y="19.6" width="14" height="2.2" rx="0.8" fill="#c79765" stroke="#8c5e3a" stroke-width="0.8"/><path d="M9.5 21.8v2.2M18.5 21.8v2.2" stroke="#784f30" stroke-width="1.5"/></svg>`,
+    svg: `<svg viewBox="0 0 28 28"><ellipse cx="14" cy="23.2" rx="10.5" ry="3" fill="#86d2cf"/><path d="M5.5 13 14 6.2 22.5 13z" fill="#c87e64" stroke="#9e5a42" stroke-width="1.1" stroke-linejoin="round"/><circle cx="14" cy="5.6" r="1.2" fill="#e5c372"/><rect x="8" y="13" width="12" height="1.4" fill="#f3ead9"/><rect x="9" y="14.2" width="1.5" height="6.2" fill="#9c7250"/><rect x="17.5" y="14.2" width="1.5" height="6.2" fill="#9c7250"/><circle cx="14" cy="15.8" r="1.6" fill="#f2d288"/><rect x="7" y="19.6" width="14" height="2.2" rx="0.8" fill="#c79765" stroke="#8c5e3a" stroke-width="0.8"/><path d="M9.5 21.8v2.2M18.5 21.8v2.2" stroke="#784f30" stroke-width="1.5"/></svg>`,
   },
   {
     variant: 5,
@@ -737,85 +648,55 @@ const FLOWER_PROP_ITEMS: { variant: number; label: string; tip: string; svg: str
 /** 乔木抽屉：Tab 1 一键造林画笔（5款）+ Tab 2 四季名木单棵精种（10款），全套手绘微缩 SVG 图标 */
 const FOREST_BRUSH_ITEMS: { brush: ForestKind; label: string; tip: string; svg: string }[] = [
   {
+    brush: 'pine',
+    label: '童话森林',
+    tip: '左键拖动造松柏绿林 · 右键清林',
+    svg: `<svg viewBox="0 0 28 28"><rect x="3" y="4" width="22" height="20" rx="5" fill="#9bb885"/><path d="M9.5 22v-3.5M18 22v-4" stroke="#7d5c42" stroke-width="1.6" stroke-linecap="round"/><path d="M9.5 7 5.5 18.5h8z" fill="#5d846c"/><path d="M9.5 10.5 6.5 18.5h6z" fill="#739c7b"/><circle cx="18" cy="13.5" r="4.6" fill="#7ca473"/><circle cx="16.5" cy="12" r="2.2" fill="#97b881"/></svg>`,
+  },
+  {
     brush: 'sakura',
     label: '樱花山林',
     tip: '左键拖动造樱花林 · 右键清林',
-    svg: `<svg viewBox="0 0 28 28"><rect x="3" y="4" width="22" height="20" rx="5" fill="#9bc774"/><path d="M9.5 22v-5.5M18 22v-6.5" stroke="#7c5b48" stroke-width="1.6" stroke-linecap="round"/><circle cx="9.5" cy="14" r="4.2" fill="#f5abc4"/><circle cx="18" cy="12.5" r="4.8" fill="#f9c2d6"/><circle cx="14" cy="10.2" r="3.6" fill="#fde3ec"/><circle cx="7.2" cy="19.5" r="0.9" fill="#ffd9e6"/><circle cx="21" cy="19" r="0.9" fill="#ffd9e6"/></svg>`,
+    svg: `<svg viewBox="0 0 28 28"><rect x="3" y="4" width="22" height="20" rx="5" fill="#a2bc89"/><path d="M9.5 22v-5.5M18 22v-6.5" stroke="#7c5b48" stroke-width="1.6" stroke-linecap="round"/><circle cx="9.5" cy="14" r="4.2" fill="#efb4c8"/><circle cx="18" cy="12.5" r="4.8" fill="#f5c8d8"/><circle cx="14" cy="10.2" r="3.6" fill="#fae2eb"/><circle cx="7.2" cy="19.5" r="0.9" fill="#f9d8e4"/><circle cx="21" cy="19" r="0.9" fill="#f9d8e4"/></svg>`,
   },
   {
     brush: 'autumn',
     label: '红枫银杏',
     tip: '左键拖动造红枫银杏林 · 右键清林',
-    svg: `<svg viewBox="0 0 28 28"><rect x="3" y="4" width="22" height="20" rx="5" fill="#b4be6a"/><path d="M9.5 22v-5.5M18 22v-6.5" stroke="#6c5244" stroke-width="1.6" stroke-linecap="round"/><circle cx="9.5" cy="13.8" r="4.4" fill="#df5a3a"/><circle cx="7.8" cy="12.5" r="2.2" fill="#f6984d"/><circle cx="18" cy="12.2" r="4.6" fill="#f4c638"/><circle cx="19.5" cy="10.8" r="2.2" fill="#ffea7d"/></svg>`,
-  },
-  {
-    brush: 'bamboo',
-    label: '岚山翠竹',
-    tip: '左键拖动造翠竹林 · 右键清林',
-    svg: `<svg viewBox="0 0 28 28"><rect x="3" y="4" width="22" height="20" rx="5" fill="#96c46e"/><path d="M9 22V8M14 22V6.5M19 22V8.5" stroke="#4f8e42" stroke-width="2" stroke-linecap="round"/><path d="M8 14h2M13 12h2M18 15h2M13 17h2" stroke="#c3e084" stroke-width="1"/><ellipse cx="10.5" cy="8.5" rx="3" ry="1.6" fill="#68ab54"/><ellipse cx="15.5" cy="7.5" rx="3.2" ry="1.7" fill="#7ec060"/><ellipse cx="19.5" cy="10.5" rx="2.8" ry="1.5" fill="#5da04a"/></svg>`,
-  },
-  {
-    brush: 'pine',
-    label: '童话森林',
-    tip: '左键拖动造松柏绿林 · 右键清林',
-    svg: `<svg viewBox="0 0 28 28"><rect x="3" y="4" width="22" height="20" rx="5" fill="#89be66"/><path d="M9.5 22v-3.5M18 22v-4" stroke="#7d5c42" stroke-width="1.6" stroke-linecap="round"/><path d="M9.5 7 5.5 18.5h8z" fill="#3f7650"/><path d="M9.5 10.5 6.5 18.5h6z" fill="#548f5a"/><circle cx="18" cy="13.5" r="4.6" fill="#68a852"/><circle cx="16.5" cy="12" r="2.2" fill="#8dc46c"/></svg>`,
-  },
-  {
-    brush: 'palm',
-    label: '热带椰林',
-    tip: '左键拖动造椰林 · 可种沙滩 · 右键清林',
-    svg: `<svg viewBox="0 0 28 28"><rect x="3" y="4" width="22" height="20" rx="5" fill="#f1d79d"/><path d="M3 19.5h22v4.5H3z" fill="#8ed2d8" opacity="0.55"/><path d="M12.5 21.5c.4-4 1.5-7 3.2-9.5" fill="none" stroke="#9c7858" stroke-width="2" stroke-linecap="round"/><path d="M15.7 12c-3-1.4-5.5-.6-7 1M15.7 12c-1.5-2.8-4-3.6-6-2.8M15.7 12c2.8-1.6 5.4-1 6.8.6M15.7 12c1.6-2.6 4.2-3.4 6-2.4M15.7 12c.8 1.8 2.4 3.4 4.2 3.8" fill="none" stroke="#5da44c" stroke-width="1.8" stroke-linecap="round"/><circle cx="15.2" cy="13" r="1.2" fill="#7c9e46"/></svg>`,
+    svg: `<svg viewBox="0 0 28 28"><rect x="3" y="4" width="22" height="20" rx="5" fill="#b8bf82"/><path d="M9.5 22v-5.5M18 22v-6.5" stroke="#6c5244" stroke-width="1.6" stroke-linecap="round"/><circle cx="9.5" cy="13.8" r="4.4" fill="#d4725a"/><circle cx="7.8" cy="12.5" r="2.2" fill="#e59e65"/><circle cx="18" cy="12.2" r="4.6" fill="#e5c15c"/><circle cx="19.5" cy="10.8" r="2.2" fill="#f2dc8c"/></svg>`,
   },
 ];
 
 const TREE_SINGLE_ITEMS: { variant: number; label: string; tip: string; svg: string }[] = [
   {
-    variant: 4,
-    label: '粉白樱花',
-    tip: '单棵种植',
-    svg: `<svg viewBox="0 0 28 28"><path d="M13 24.5 13.6 16h1.2l.6 8.5z" fill="#7e5b49"/><circle cx="14" cy="11.5" r="6.8" fill="#f5abc4"/><circle cx="10" cy="13" r="4.2" fill="#f9c2d6"/><circle cx="18.2" cy="12.8" r="4.2" fill="#f9c2d6"/><circle cx="13.8" cy="8.8" r="3.8" fill="#fde3ec"/></svg>`,
-  },
-  {
-    variant: 6,
-    label: '秋日红枫',
-    tip: '单棵种植',
-    svg: `<svg viewBox="0 0 28 28"><path d="M13 24.5 13.6 16h1.2l.6 8.5z" fill="#634b40"/><ellipse cx="14" cy="13.2" rx="8.2" ry="4.4" fill="#c93e2e"/><ellipse cx="14" cy="10.2" rx="6.6" ry="3.8" fill="#e5603e"/><ellipse cx="14" cy="8.2" rx="4.2" ry="2.4" fill="#f6984d"/></svg>`,
-  },
-  {
-    variant: 7,
-    label: '金黄银杏',
-    tip: '单棵种植',
-    svg: `<svg viewBox="0 0 28 28"><path d="M13.1 24.5 13.6 16.5h1l.5 8z" fill="#8a7966"/><ellipse cx="14" cy="11.8" rx="6.2" ry="7.4" fill="#eab82e"/><circle cx="11.8" cy="9.5" r="3.4" fill="#ffdf64"/><circle cx="16.4" cy="13.4" r="3" fill="#d89d22"/></svg>`,
-  },
-  {
-    variant: 8,
-    label: '垂丝紫藤',
-    tip: '单棵种植',
-    svg: `<svg viewBox="0 0 28 28"><path d="M13 24.5 13.6 15h1.2l.6 9.5z" fill="#6e564a"/><ellipse cx="14" cy="9.2" rx="8.2" ry="4" fill="#9a7be0"/><ellipse cx="14" cy="8" rx="6.2" ry="2.8" fill="#c8aef8"/><path d="M8.2 11.2v6.2M11 11.5v7.5M14 11.8v6.5M17 11.5v7.5M19.8 11.2v6" stroke="#b996f4" stroke-width="1.9" stroke-linecap="round"/><path d="M8.2 15.8v2M11 17v2.2M17 17v2.2M19.8 15.6v1.8" stroke="#f0e2ff" stroke-width="1.4" stroke-linecap="round"/></svg>`,
-  },
-  {
-    variant: 9,
-    label: '海边椰树',
-    tip: '单棵种植 · 可种沙滩',
-    svg: `<svg viewBox="0 0 28 28"><ellipse cx="13" cy="23.5" rx="7.5" ry="2.2" fill="#f1d79d"/><path d="M11 23.5c.6-5.2 2.2-9 4.5-12.2" fill="none" stroke="#9c7858" stroke-width="2.4" stroke-linecap="round"/><path d="M15.5 11.2c-3.8-1.6-6.8-.6-8.4 1.4M15.5 11.2c-1.8-3.4-5-4.4-7.4-3.2M15.5 11.2c3.4-2 6.6-1.2 8.2.8M15.5 11.2c2-3.2 5.2-4 7.2-2.6M15.5 11.2c1 2.2 3 4.2 5.2 4.8" fill="none" stroke="#5da44c" stroke-width="2" stroke-linecap="round"/><circle cx="14.8" cy="12.5" r="1.4" fill="#7c9e46"/><circle cx="16.6" cy="12.8" r="1.2" fill="#8ea849"/></svg>`,
-  },
-  {
-    variant: 10,
-    label: '岚山翠竹',
-    tip: '单棵种植',
-    svg: `<svg viewBox="0 0 28 28"><path d="M9.5 24V7.5M14 24V5.5M18.5 24V8" stroke="#4f8e42" stroke-width="2.1" stroke-linecap="round"/><path d="M8.4 13.5h2.2M12.9 11.5h2.2M17.4 14.5h2.2M12.9 17.5h2.2" stroke="#c3e084" stroke-width="1.1"/><ellipse cx="10.2" cy="8.4" rx="3.4" ry="1.8" fill="#6ab052"/><ellipse cx="15.4" cy="7" rx="3.6" ry="1.9" fill="#82c462"/><ellipse cx="19.2" cy="10.6" rx="3.1" ry="1.7" fill="#5da04a"/></svg>`,
-  },
-  {
     variant: 0,
     label: '翠绿圆冠',
     tip: '单棵种植',
-    svg: `<svg viewBox="0 0 28 28"><path d="M13 24.5 13.6 16h1.2l.6 8.5z" fill="#926f50"/><circle cx="14" cy="12" r="7.2" fill="#6aa557"/><circle cx="10.8" cy="9.6" r="3.6" fill="#8ec26a"/><circle cx="17.5" cy="14.2" r="3.4" fill="#548f4b"/></svg>`,
+    svg: `<svg viewBox="0 0 28 28"><path d="M13 24.5 13.6 16h1.2l.6 8.5z" fill="#926f50"/><circle cx="14" cy="12" r="7.2" fill="#7ca473"/><circle cx="10.8" cy="9.6" r="3.6" fill="#97b881"/><circle cx="17.5" cy="14.2" r="3.4" fill="#5f8864"/></svg>`,
   },
   {
     variant: 2,
     label: '红苹果树',
     tip: '单棵种植',
-    svg: `<svg viewBox="0 0 28 28"><path d="M13 24.5 13.6 16h1.2l.6 8.5z" fill="#926f50"/><circle cx="14" cy="12" r="7" fill="#68a652"/><circle cx="11.2" cy="9.8" r="3.2" fill="#8ec26a"/><circle cx="10.5" cy="13.8" r="1.4" fill="#e9584f"/><circle cx="15.8" cy="10.2" r="1.4" fill="#e9584f"/><circle cx="17.2" cy="14.8" r="1.3" fill="#e9584f"/></svg>`,
+    svg: `<svg viewBox="0 0 28 28"><path d="M13 24.5 13.6 16h1.2l.6 8.5z" fill="#926f50"/><circle cx="14" cy="12" r="7" fill="#7ca473"/><circle cx="11.2" cy="9.8" r="3.2" fill="#97b881"/><circle cx="10.5" cy="13.8" r="1.4" fill="#d97268"/><circle cx="15.8" cy="10.2" r="1.4" fill="#d97268"/><circle cx="17.2" cy="14.8" r="1.3" fill="#d97268"/></svg>`,
+  },
+  {
+    variant: 4,
+    label: '粉白樱花',
+    tip: '单棵种植',
+    svg: `<svg viewBox="0 0 28 28"><path d="M13 24.5 13.6 16h1.2l.6 8.5z" fill="#7e5b49"/><circle cx="14" cy="11.5" r="6.8" fill="#efb4c8"/><circle cx="10" cy="13" r="4.2" fill="#f5c8d8"/><circle cx="18.2" cy="12.8" r="4.2" fill="#f5c8d8"/><circle cx="13.8" cy="8.8" r="3.8" fill="#fae2eb"/></svg>`,
+  },
+  {
+    variant: 6,
+    label: '秋日红枫',
+    tip: '单棵种植',
+    svg: `<svg viewBox="0 0 28 28"><path d="M13 24.5 13.6 16h1.2l.6 8.5z" fill="#634b40"/><ellipse cx="14" cy="13.2" rx="8.2" ry="4.4" fill="#c25e4c"/><ellipse cx="14" cy="10.2" rx="6.6" ry="3.8" fill="#d87a5c"/><ellipse cx="14" cy="8.2" rx="4.2" ry="2.4" fill="#e8a46b"/></svg>`,
+  },
+  {
+    variant: 7,
+    label: '金黄银杏',
+    tip: '单棵种植',
+    svg: `<svg viewBox="0 0 28 28"><path d="M13.1 24.5 13.6 16.5h1l.5 8z" fill="#8a7966"/><ellipse cx="14" cy="11.8" rx="6.2" ry="7.4" fill="#dfb754"/><circle cx="11.8" cy="9.5" r="3.4" fill="#f2d67c"/><circle cx="16.4" cy="13.4" r="3" fill="#caa044"/></svg>`,
   },
   {
     variant: 3,
@@ -956,16 +837,10 @@ export function setupToolbar(o: ToolbarOpts): Toolbar {
     }
   };
   const landmarkDrawer = createShelfDrawer({
-    ariaLabel: tr('海岛地标、筑梦奇观与活动限定', 'Classics, Wonders & Events'),
+    ariaLabel: tr('田园地标', 'Village Landmarks'),
     mobTitle: LABELS.landmark,
     onBack: onDrawerBack,
-    groups: [
-      { id: 'classic', label: tr('海岛经典', 'Classics') },
-      { id: 'wonder', label: tr('筑梦奇观', 'Wonders') },
-      { id: 'event', label: tr('活动限定', 'Events') },
-    ],
     initialId: 'sunroom',
-    onGroupChange: () => refreshLandmarks(),
     items: LANDMARK_ITEMS.map((m) => ({
       id: m.id,
       group: m.group,
@@ -1015,33 +890,35 @@ const ROAD_ICONS: Record<string, string> = {
     mobTitle: LABELS.road,
     onBack: onDrawerBack,
     initialId: 'r0',
-    items: ROAD_STYLES.map((st, i) => ({
-      id: `r${i}`,
-      label: st.label,
-      tip: `${st.label}（Shift+${i + 1}）`,
-      iconHtml: ROAD_ICONS[st.kind] ?? `<span class="shelf-road-swatch" style="--c1:${st.color};--c2:${st.accent}"></span>`,
-      onSelect: () => {
-        roadIcon.style.setProperty('--rd', st.color);
-        o.onRoadStyle(i);
-      },
-    })),
+    items: ROAD_STYLES.map((st, i) => ({ st, i }))
+      .filter(({ st }) => st.kind !== 'modern')
+      .map(({ st, i }) => ({
+        id: `r${i}`,
+        label: st.label,
+        tip: `${st.label}（Shift+${i + 1}）`,
+        iconHtml: ROAD_ICONS[st.kind] ?? `<span class="shelf-road-swatch" style="--c1:${st.color};--c2:${st.accent}"></span>`,
+        onSelect: () => {
+          roadIcon.style.setProperty('--rd', st.color);
+          o.onRoadStyle(i);
+        },
+      })),
   });
   ui.appendChild(roadDrawer.el);
   drawers.set('road', roadDrawer);
   roadIcon.style.setProperty('--rd', ROAD_STYLES[0].color);
 
-  // 4. 生活双层抽屉：顶部二级小标签「庭院小品（8款含沙滩遮阳伞/贩卖机/候车亭/绘马架） | 童话游乐（5款含动态摩天轮）」，全套手绘 SVG
-  let lastCozyItem = 10;
-  let lastPlayItem = 14;
+  // 4. 生活双层抽屉：田园庭院小品 | 田园雅趣
+  let lastCozyItem = 0;
+  let lastPlayItem = 6;
   const lampDrawer = createShelfDrawer({
-    ariaLabel: tr('庭院小品与童话游乐', 'Cozy Decor & Rides'),
+    ariaLabel: tr('庭院小品与田园雅趣', 'Cozy Decor & Garden'),
     mobTitle: LABELS.lamp,
     onBack: onDrawerBack,
     groups: [
       { id: 'cozy', label: tr('庭院小品', 'Cozy') },
-      { id: 'play', label: tr('童话游乐', 'Rides') },
+      { id: 'play', label: tr('田园雅趣', 'Garden') },
     ],
-    initialId: 'v10',
+    initialId: 'v0',
     onGroupChange: (gid) => {
       const target = gid === 'cozy' ? lastCozyItem : lastPlayItem;
       lampDrawer.setActive(`v${target}`);
@@ -1063,9 +940,9 @@ const ROAD_ICONS: Record<string, string> = {
   ui.appendChild(lampDrawer.el);
   drawers.set('lamp', lampDrawer);
 
-  // 4t. 乔木双层抽屉：顶部二级小标签「一键造林（拖动画笔） | 四季名木（单棵精种）」，全套手绘 SVG 图标
-  let lastForestBrush: ForestKind = 'sakura';
-  let lastTreeSingle = 4;
+  // 4t. 乔木双层抽屉：一键造林 | 四季名木
+  let lastForestBrush: ForestKind = 'pine';
+  let lastTreeSingle = 0;
   const treeDrawer = createShelfDrawer({
     ariaLabel: tr('一键造林与四季名木', 'Forest Brush & Single Trees'),
     mobTitle: LABELS.tree,
@@ -1074,7 +951,7 @@ const ROAD_ICONS: Record<string, string> = {
       { id: 'forest', label: tr('一键造林', 'Forests') },
       { id: 'single', label: tr('四季名木', 'Single') },
     ],
-    initialId: 'tb-sakura',
+    initialId: 'tb-pine',
     onGroupChange: (gid) => {
       if (gid === 'forest') {
         treeDrawer.setActive(`tb-${lastForestBrush}`);
@@ -1165,9 +1042,9 @@ const ROAD_ICONS: Record<string, string> = {
   ui.appendChild(flowerDrawer.el);
   drawers.set('flowers', flowerDrawer);
 
-  // 4b. 水景双层抽屉：顶部二级小标签「自由水系（拖动画笔） | 水上奇观（魔法单品）」，全套手绘 SVG 图标
+  // 4b. 水景双层抽屉：自由水系 | 水上雅件
   let lastWaterBrush: WaterKind = 'lake';
-  let lastWaterProp = 3;
+  let lastWaterProp = 4;
   const pondDrawer = createShelfDrawer({
     ariaLabel: tr('自由水系与水上奇观', 'Waterways & Water Props'),
     mobTitle: LABELS.pond,
