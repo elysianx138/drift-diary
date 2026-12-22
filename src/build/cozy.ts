@@ -39,7 +39,7 @@ function addSculptedRose(
     const a = i * PI + 0.4;
     kit.leaves.add(sphere(1, 5, 3), {
       m: at(T(Math.cos(a) * 0.085, -0.015, Math.sin(a) * 0.085, 0.15, -a, 0.25, 0.075, 0.014, 0.042)),
-      color: vary(rng.pick([P.grass, P.grassLight, '#5f9a4c']), rng, 0.03, 0.03, 0),
+      color: vary(rng.pick([P.grass, P.grassLight, P.grassDeep]), rng, 0.03, 0.03, 0),
       attrs: { wind: 0.22 },
     });
   }
