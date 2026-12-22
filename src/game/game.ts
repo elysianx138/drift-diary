@@ -1335,20 +1335,36 @@ export class Game {
     if (this.relocating) this.cancelRelocate();
     if (this.drag) this.endDrag(true);
     const nextEntity = createEntity(this.ctx, { ...cur.state, variant: nextVariant });
+    cur.lifted = true;
+    const verdict = checkPlacement(nextEntity, nextEntity.state, this.entities);
+    cur.lifted = false;
+    if (!verdict.ok) {
+      disposeEntity(nextEntity);
+      sound.playBlocked();
+      this.shake(cur);
+      this.o.ui.toast(verdict.reason ?? tr('周围空间不足，无法扩建升级', 'Not enough space to upgrade here'));
+      return false;
+    }
+    let applied = false;
     this.run({
       do: () => {
+        applied = true;
         this.detach(cur, false, true);
         this.attach(nextEntity, true, true);
         this.select(nextEntity);
       },
       undo: () => {
+        applied = false;
         this.detach(nextEntity, false, true);
         this.attach(cur, true, true);
         this.select(cur);
       },
       drop: () => {
-        if (!cur.attached) disposeEntity(cur);
-        if (!nextEntity.attached) disposeEntity(nextEntity);
+        if (applied) {
+          if (!cur.attached) disposeEntity(cur);
+        } else {
+          if (!nextEntity.attached) disposeEntity(nextEntity);
+        }
       },
     });
     sound.playUnlockFanfare();

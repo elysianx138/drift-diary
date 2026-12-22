@@ -209,12 +209,12 @@ export function buildRuralCottage(kit: Kit, level: 1 | 2 | 3, rng: Rng): void {
     color: P.roofTerracotta,
   });
 
-  // Split-rail wooden fence along front-left yard
+  // Split-rail wooden fence along front-left yard (clear of Lv.2 firewood stack at z = -0.16..+0.16)
   const fencePts: [number, number][] = [
     [-1.65, 1.48],
     [-0.95, 1.48],
-    [-1.65, 0.75],
-    [-1.65, 0.0],
+    [-1.65, 0.88],
+    [-1.65, 0.28],
   ];
   for (const [fx, fz] of fencePts) {
     kit.wood.add(rbox(0.09, 0.68, 0.09, 0.015), {
@@ -227,8 +227,8 @@ export function buildRuralCottage(kit: Kit, level: 1 | 2 | 3, rng: Rng): void {
       m: T(-1.3, ry, 1.48),
       color: timber,
     });
-    kit.wood.add(rbox(0.05, 0.06, 1.52, 0.01), {
-      m: T(-1.65, ry, 0.74),
+    kit.wood.add(rbox(0.05, 0.06, 1.24, 0.01), {
+      m: T(-1.65, ry, 0.88),
       color: timber,
     });
   }
@@ -280,7 +280,7 @@ export function buildFarmlandPlot(kit: Kit, kind: 'veggie' | 'wheat', rng: Rng):
   const pw = 2.3;
   const pd = 1.85;
 
-  // Timber border frame
+  // Timber border frame (side rails inset cleanly to avoid coplanar corner Z-fighting)
   for (const sz of [-1, 1]) {
     kit.wood.add(rbox(pw + 0.12, 0.16, 0.11, 0.02), {
       m: T(0, 0.08, sz * (pd / 2)),
@@ -288,7 +288,7 @@ export function buildFarmlandPlot(kit: Kit, kind: 'veggie' | 'wheat', rng: Rng):
     });
   }
   for (const sx of [-1, 1]) {
-    kit.wood.add(rbox(0.11, 0.16, pd + 0.12, 0.02), {
+    kit.wood.add(rbox(0.11, 0.16, pd - 0.11, 0.02), {
       m: T(sx * (pw / 2), 0.08, 0),
       color: P.woodDark,
     });

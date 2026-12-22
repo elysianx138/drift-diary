@@ -27,7 +27,7 @@ interface Press {
 }
 
 const PLACE_TOOLS: Tool[] = ['tree', 'flowers', 'pond', 'lamp'];
-const TOOL_KEYS: Tool[] = ['select', 'block', 'landmark', 'road', 'lamp', 'tree', 'flowers', 'pond', 'land', 'delete'];
+const TOOL_KEYS: Tool[] = ['select', 'lamp', 'road', 'tree', 'flowers', 'pond', 'land', 'delete'];
 /** 触屏长按多久算「拆」 */
 const LONG_PRESS = 0.5;
 
@@ -663,14 +663,13 @@ export class Input {
     if (k === 'escape') return this.back();
     if (k === 'r') return this.game.rotateKey(e.shiftKey ? -1 : 1);
     if (k === 'delete' || k === 'backspace') return this.game.deleteEntity();
-    // Shift + 数字：小路工具下切路种，其余情况切房块颜色（按键码判断，不受 Shift 改变字符的影响）
+    // Shift + 数字：小路工具下切路种；房块工具下切颜色（不主动唤醒隐藏的旧房块工具）
     const digit = /^Digit([1-9])$/.exec(e.code);
     if (e.shiftKey && digit) {
       const i = Number(digit[1]) - 1;
       if (this.game.tool === 'road') {
         if (i < 7) this.onRoadStyle(i);
-      } else if (i < 7) {
-        if (this.game.tool !== 'block') this.onTool('block');
+      } else if (this.game.tool === 'block' && i < 7) {
         this.onColor(i);
       }
       return;

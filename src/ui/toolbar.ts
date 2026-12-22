@@ -805,12 +805,12 @@ export function setupToolbar(o: ToolbarOpts): Toolbar {
   ui.appendChild(bar);
 
   const drawers = new Map<Tool, ShelfDrawerHandle>();
-  const blockIcon = buttons.get('block')!.querySelector('svg') as SVGElement;
-  const roadIcon = buttons.get('road')!.querySelector('svg') as SVGElement;
+  const blockIcon = (buttons.get('block')?.querySelector('svg') as SVGElement | null) ?? null;
+  const roadIcon = (buttons.get('road')?.querySelector('svg') as SVGElement | null) ?? null;
 
   const applyColorIcon = (colorIdx: number) => {
     const bc = BLOCK_COLORS[colorIdx] ?? BLOCK_COLORS[6];
-    blockIcon.style.setProperty('--blk', bc.wall);
+    blockIcon?.style.setProperty('--blk', bc.wall);
   };
 
   const onDrawerBack = () => o.onTool('select');
@@ -920,14 +920,14 @@ const ROAD_ICONS: Record<string, string> = {
       tip: tr(`${st.label}（Shift+${slot + 1}）`, `${st.label} (Shift+${slot + 1})`),
       iconHtml: ROAD_ICONS[st.kind] ?? `<span class="shelf-road-swatch" style="--c1:${st.color};--c2:${st.accent}"></span>`,
       onSelect: () => {
-        roadIcon.style.setProperty('--rd', st.color);
+        roadIcon?.style.setProperty('--rd', st.color);
         o.onRoadStyle(idx);
       },
     })),
   });
   ui.appendChild(roadDrawer.el);
   drawers.set('road', roadDrawer);
-  roadIcon.style.setProperty('--rd', ROAD_STYLES[0].color);
+  roadIcon?.style.setProperty('--rd', ROAD_STYLES[0].color);
 
   // 4. 田园双层抽屉：初级农舍与田地 | 田园小品
   let lastFarmItem = 20;
@@ -1139,7 +1139,7 @@ const ROAD_ICONS: Record<string, string> = {
   const bTitle = bubble.querySelector('.title') as HTMLElement;
   const bMove = mkRound('b-move', tr('移动物件（轻点目标空地放置）', 'Move (tap ground to place)'), MOVE, () => o.onMove?.());
   const bUp = mkRound('b-up', tr('升级农舍', 'Upgrade Cottage'), UPGRADE, () => o.onUpgrade?.());
-  bUp.classList.add('hidden');
+  bUp.style.display = 'none';
   bubble.append(
     bUp,
     bMove,
@@ -1213,7 +1213,7 @@ const ROAD_ICONS: Record<string, string> = {
       const entry = visibleRoads[i];
       if (!entry) return;
       roadDrawer.setActive(`r${entry.idx}`);
-      roadIcon.style.setProperty('--rd', entry.st.color);
+      roadIcon?.style.setProperty('--rd', entry.st.color);
       o.onRoadStyle(entry.idx);
     },
     setHistory(canUndo, canRedo) {
@@ -1224,7 +1224,7 @@ const ROAD_ICONS: Record<string, string> = {
     },
     showBubble(x, y, title, canUpgrade = false) {
       if (bTitle.textContent !== title) bTitle.textContent = title;
-      bUp.classList.toggle('hidden', !canUpgrade);
+      bUp.style.display = canUpgrade ? '' : 'none';
       bubble.classList.remove('hidden');
       const w = bubble.offsetWidth;
       const h = bubble.offsetHeight;
