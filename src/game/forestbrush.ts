@@ -57,7 +57,7 @@ const FOREST_RING_COLOR = new THREE.Color('#68b062');
 
 export class ForestBrushSystem {
   /** 当前选中的一键造林画笔（null 表示切到了「四季名木」单棵精种模式） */
-  brush: ForestKind | null = 'sakura';
+  brush: ForestKind | null = 'pine';
   private stroke: ActiveStroke | null = null;
   private rng = new Rng((Date.now() % 100000) + 7331);
   private ring = new GroundRing();
@@ -69,7 +69,7 @@ export class ForestBrushSystem {
     this.ring.pulse = 1;
     this.fill = new THREE.Mesh(
       new THREE.BufferGeometry(),
-      new THREE.MeshBasicMaterial({ color: '#f7b7cd', transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide }),
+      new THREE.MeshBasicMaterial({ color: FOREST_COLORS.pine, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide }),
     );
     this.fill.renderOrder = 7;
     this.fill.visible = false;

@@ -885,23 +885,22 @@ const ROAD_ICONS: Record<string, string> = {
 };
 
 /** 3. 街巷抽屉 */
+  const visibleRoads = ROAD_STYLES.map((st, idx) => ({ st, idx })).filter(({ st }) => st.kind !== 'modern');
   const roadDrawer = createShelfDrawer({
     ariaLabel: '街巷样式',
     mobTitle: LABELS.road,
     onBack: onDrawerBack,
-    initialId: 'r0',
-    items: ROAD_STYLES.map((st, i) => ({ st, i }))
-      .filter(({ st }) => st.kind !== 'modern')
-      .map(({ st, i }) => ({
-        id: `r${i}`,
-        label: st.label,
-        tip: `${st.label}（Shift+${i + 1}）`,
-        iconHtml: ROAD_ICONS[st.kind] ?? `<span class="shelf-road-swatch" style="--c1:${st.color};--c2:${st.accent}"></span>`,
-        onSelect: () => {
-          roadIcon.style.setProperty('--rd', st.color);
-          o.onRoadStyle(i);
-        },
-      })),
+    initialId: `r${visibleRoads[0].idx}`,
+    items: visibleRoads.map(({ st, idx }, slot) => ({
+      id: `r${idx}`,
+      label: st.label,
+      tip: tr(`${st.label}（Shift+${slot + 1}）`, `${st.label} (Shift+${slot + 1})`),
+      iconHtml: ROAD_ICONS[st.kind] ?? `<span class="shelf-road-swatch" style="--c1:${st.color};--c2:${st.accent}"></span>`,
+      onSelect: () => {
+        roadIcon.style.setProperty('--rd', st.color);
+        o.onRoadStyle(idx);
+      },
+    })),
   });
   ui.appendChild(roadDrawer.el);
   drawers.set('road', roadDrawer);
@@ -1185,11 +1184,11 @@ const ROAD_ICONS: Record<string, string> = {
       o.onColor(colorIdx);
     },
     setRoadStyle(i) {
-      const st = ROAD_STYLES[i];
-      if (!st) return;
-      roadDrawer.setActive(`r${i}`);
-      roadIcon.style.setProperty('--rd', st.color);
-      o.onRoadStyle(i);
+      const entry = visibleRoads[i];
+      if (!entry) return;
+      roadDrawer.setActive(`r${entry.idx}`);
+      roadIcon.style.setProperty('--rd', entry.st.color);
+      o.onRoadStyle(entry.idx);
     },
     setHistory(canUndo, canRedo) {
       undo.disabled = !canUndo;
