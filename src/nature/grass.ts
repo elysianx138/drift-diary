@@ -115,13 +115,15 @@ export class GrassField {
   }
 
   private regrow(ch: GrassChunk): void {
-    const x0 = ch.ci * GCH;
-    const z0 = ch.cj * GCH;
     if (ch.mesh) {
       this.group.remove(ch.mesh);
       ch.mesh.dispose();
       ch.mesh = null;
     }
+    // 远景密集散草容易产生噪点与密集恐惧感；保留纯净柔和的丝绒草甸基底与手绘花丛。
+    return;
+    const x0 = ch.ci * GCH;
+    const z0 = ch.cj * GCH;
     const { gridH, gridNY, gridPD, gridBare, gridCol, _c: c, _m: m, _q: q, _e: e, _s: sc, _p: p } = this;
     let maxH = -Infinity;
     for (let j = 0; j <= SG; j++) {

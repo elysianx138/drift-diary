@@ -52,10 +52,10 @@ export class GradeEffect extends Effect {
   constructor() {
     super('GradeEffect', gradeFrag, {
       uniforms: new Map<string, THREE.Uniform>([
-        ['uShadowTint', new THREE.Uniform(new THREE.Color('#6f86d0'))],
-        ['uHighlightTint', new THREE.Uniform(new THREE.Color('#ffe3b0'))],
-        ['uSaturation', new THREE.Uniform(1.06)],
-        ['uContrast', new THREE.Uniform(0.12)],
+        ['uShadowTint', new THREE.Uniform(new THREE.Color('#7e90cc'))],
+        ['uHighlightTint', new THREE.Uniform(new THREE.Color('#ffecd0'))],
+        ['uSaturation', new THREE.Uniform(0.88)],
+        ['uContrast', new THREE.Uniform(0.09)],
         ['uGrain', new THREE.Uniform(0.0025)],
         ['uTime', new THREE.Uniform(0)],
       ]),
