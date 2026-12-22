@@ -56,7 +56,7 @@ export class GradeEffect extends Effect {
         ['uHighlightTint', new THREE.Uniform(new THREE.Color('#ffe3b0'))],
         ['uSaturation', new THREE.Uniform(1.06)],
         ['uContrast', new THREE.Uniform(0.12)],
-        ['uGrain', new THREE.Uniform(0.012)],
+        ['uGrain', new THREE.Uniform(0.0025)],
         ['uTime', new THREE.Uniform(0)],
       ]),
     });
@@ -93,23 +93,23 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
   if (!isEco) {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     const ao = new N8AOPostPass(scene, camera, size.x, size.y);
-    ao.configuration.aoRadius = 1.4;
+    ao.configuration.aoRadius = 1.2;
     ao.configuration.distanceFalloff = 1.0;
-    ao.configuration.intensity = 2.8;
-    ao.configuration.color = new THREE.Color('#2f2a42');
+    ao.configuration.intensity = 1.75;
+    ao.configuration.color = new THREE.Color('#3c3a56');
     // 半分辨率 + 适中采样数：与全分辨率高采样肉眼几乎无差，但 GPU 开销低一半以上
     ao.configuration.halfRes = quality !== 'ultra';
     ao.setQualityMode(quality === 'ultra' ? 'High' : 'Low');
     if (quality === 'high') {
       ao.configuration.aoSamples = 8;
-      ao.configuration.denoiseSamples = 4;
+      ao.configuration.denoiseSamples = 6;
       ao.configuration.denoiseRadius = 12;
     }
     ao.configuration.gammaCorrection = false;
     composer.addPass(ao);
     aoProxy = ao;
   } else {
-    aoProxy = { configuration: { color: new THREE.Color('#2f2a42'), intensity: 0 } };
+    aoProxy = { configuration: { color: new THREE.Color('#3c3a56'), intensity: 0 } };
   }
 
   // 选中描边：暖白色、微微发光，被遮住的部分只留一点淡淡的影子

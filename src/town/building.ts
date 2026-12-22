@@ -295,10 +295,10 @@ function plinthEdge(kit: Kit, core: Acc, rng: Rng, ctx: TownCtx, ax: number, az:
       const out = o + rng.range(0.03, 0.07);
       const x = ax + tx * mid + nrm.x * out;
       const z = az + tz * mid + nrm.z * out;
-      const col = vary(rng.pick(STONES), rng, 0.05, 0.04, 0.012);
+      const col = vary(rng.pick(STONES), rng, 0.022, 0.02, 0.004);
       if (top < ctx.ground(x, z) - 0.02) continue;
       kit.stone.add(stoneBox(1, 0.2), {
-        m: T(x, top - rowH / 2 + rng.jitter(0.01), z, rng.jitter(0.03), rotY + rng.jitter(0.035), rng.jitter(0.035), s1 - s0 - 0.04, rowH - 0.04, 0.22),
+        m: T(x, top - rowH / 2 + rng.jitter(0.006), z, rng.jitter(0.014), rotY + rng.jitter(0.016), rng.jitter(0.016), s1 - s0 - 0.04, rowH - 0.04, 0.22),
         color: col,
       });
     }
@@ -529,7 +529,7 @@ function buildDoor(kit: Kit, ctx: TownCtx, d: DoorPick, y0: number, col: BlockCo
     const z = sz + dx * side;
     kit.stone.add(slabGeometry(rng), {
       m: alignToGround(x, z, rng.range(0, Math.PI * 2), rng.range(0.26, 0.33), -0.035, 0.75),
-      color: vary(rng.pick(PATH_STONES), rng, 0.04, 0.03, 0.01),
+      color: vary(rng.pick(PATH_STONES), rng, 0.02, 0.016, 0.004),
     });
     stones.push([x, z]);
     if (pd < 9) {
