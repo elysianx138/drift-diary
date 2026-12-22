@@ -54,7 +54,7 @@ export class GradeEffect extends Effect {
       uniforms: new Map<string, THREE.Uniform>([
         ['uShadowTint', new THREE.Uniform(new THREE.Color('#7e90cc'))],
         ['uHighlightTint', new THREE.Uniform(new THREE.Color('#ffecd0'))],
-        ['uSaturation', new THREE.Uniform(0.88)],
+        ['uSaturation', new THREE.Uniform(0.94)],
         ['uContrast', new THREE.Uniform(0.09)],
         ['uGrain', new THREE.Uniform(0.0025)],
         ['uTime', new THREE.Uniform(0)],
