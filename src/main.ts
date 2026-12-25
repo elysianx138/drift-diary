@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { createPost, type Quality } from './render/post';
+import { createPost, TILT_DEFAULT_FEATHER, TILT_DEFAULT_FOCUS, type Quality } from './render/post';
+import { createWarmStudioIBL } from './render/ibl';
 import { U } from './render/materials';
 import { Terrain, heightAt } from './world/terrain';
 import { DepthMap } from './world/depth';
@@ -167,7 +168,10 @@ renderer.toneMapping = THREE.NoToneMapping;
 document.getElementById('app')!.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xffffff, 90, 380);
+scene.fog = new THREE.Fog(0xffffff, 105, 420);
+const studioIbl = createWarmStudioIBL(renderer);
+scene.environment = studioIbl.texture;
+scene.environmentIntensity = 0.48;
 
 const camera = new THREE.PerspectiveCamera(30, window.innerWidth / window.innerHeight, 0.5, 1500);
 
@@ -209,9 +213,9 @@ sc.top = 45;
 sc.bottom = -45;
 sc.near = 5;
 sc.far = 260;
-sun.shadow.bias = -0.0003;
-sun.shadow.normalBias = 0.028;
-sun.shadow.radius = 2.8;
+sun.shadow.bias = -0.00022;
+sun.shadow.normalBias = 0.016;
+sun.shadow.radius = 1.65;
 scene.add(sun, sun.target);
 
 // ---------------------------------------------------------------------------
@@ -307,7 +311,7 @@ function syncWorldFocus(): void {
   clouds.group.position.set(fx, 0, fz);
   U.uFocus.value.set(fx, fz);
 
-  const half = THREE.MathUtils.clamp(rig.dist * 0.62, 30, 88);
+  const half = THREE.MathUtils.clamp(rig.dist * 0.5, 22, 76);
   let projChanged = false;
   if (Math.abs(sc.right - half) > 2) {
     sc.left = -half;
@@ -1092,8 +1096,8 @@ const ui = setupUI({
         camera.updateProjectionMatrix();
       }
       if (post.tilt) {
-        post.tilt.uniforms.get('focusArea')!.value = 1.05;
-        post.tilt.uniforms.get('feather')!.value = 0.62;
+        post.tilt.uniforms.get('focusArea')!.value = TILT_DEFAULT_FOCUS;
+        post.tilt.uniforms.get('feather')!.value = TILT_DEFAULT_FEATHER;
       }
     }
   },

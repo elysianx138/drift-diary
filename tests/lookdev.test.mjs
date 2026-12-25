@@ -1,0 +1,101 @@
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'vite';
+import * as THREE from 'three';
+
+const vite = await createServer({
+  configFile: false,
+  server: { middlewareMode: true },
+  appType: 'custom',
+  logLevel: 'error',
+});
+after(() => vite.close());
+
+const { makeMaterial, M, U } = await vite.ssrLoadModule('/src/render/materials.ts');
+const { Atmosphere, PRESETS } = await vite.ssrLoadModule('/src/world/atmosphere.ts');
+
+test('materials compile NaN-safe wrap, analytic band-limited grain, and GPU uEnvScale IBL hierarchy cleanly', () => {
+  const compile = (mat) => {
+    const shader = {
+      uniforms: {},
+      vertexShader: THREE.ShaderLib.standard.vertexShader,
+      fragmentShader: THREE.ShaderLib.standard.fragmentShader,
+    };
+    mat.onBeforeCompile(shader, {});
+    return shader;
+  };
+
+  const roofShader = compile(M.roof);
+  const roofFrag = roofShader.fragmentShader;
+  assert.ok(roofFrag.includes('#define MT_WRAP'));
+  assert.ok(roofFrag.includes('#define MT_GRAIN'));
+  assert.ok(roofFrag.includes('mt_band('));
+  assert.ok(roofFrag.includes('clamp(ndotl * 0.5 + 0.5, 0.0, 1.0)'), 'pow base must be clamped against NaN');
+  assert.ok(roofFrag.includes('material.diffuseContribution'), 'MT_WRAP must conserve metallic energy');
+  assert.ok(roofFrag.includes('iblIrradiance *= uEnvScale;'), 'per-material IBL diffuse scale must execute on GPU');
+  assert.ok(roofFrag.includes('radiance *= uEnvScale;'), 'per-material IBL specular scale must execute on GPU');
+  assert.equal(roofShader.uniforms.uEnvScale.value, M.roof.envMapIntensity);
+
+  // Grain height should be hoisted once per fragment (1 definition + 1 call)
+  const grainCalls = roofFrag.match(/mt_grainHeight\(/g) ?? [];
+  assert.equal(grainCalls.length, 2, `expected 1 declaration + 1 hoisted call, got ${grainCalls.length}`);
+
+  // Derivatives must be hoisted unconditionally outside if (abs(det) > 1e-6)
+  assert.ok(roofFrag.includes('float mtGrainDx = dFdx(mtGrainVal);'));
+  assert.ok(roofFrag.includes('float mtGrainDy = dFdy(mtGrainVal);'));
+  const detBlock = roofFrag.split('if (abs(det) > 1e-6)')[1]?.split('}')[0] ?? '';
+  assert.ok(!detBlock.includes('dFdx') && !detBlock.includes('dFdy'), 'no derivatives inside divergent det branch');
+
+  // Glass and metal should omit diffuse wrap and bind their own uEnvScale uniforms
+  const glassShader = compile(M.glass);
+  const metalShader = compile(M.metal);
+  assert.ok(!glassShader.fragmentShader.includes('#define MT_WRAP'));
+  assert.ok(!metalShader.fragmentShader.includes('#define MT_WRAP'));
+  assert.equal(glassShader.uniforms.uEnvScale.value, M.glass.envMapIntensity);
+  assert.equal(metalShader.uniforms.uEnvScale.value, M.metal.envMapIntensity);
+
+  // Miniature PBR roughness & IBL hierarchy: metal > glazed roof > matte plaster
+  assert.ok(M.metal.roughness < M.roof.roughness);
+  assert.ok(M.roof.roughness < M.plaster.roughness);
+  assert.ok(M.metal.envMapIntensity > M.roof.envMapIntensity);
+  assert.ok(M.roof.envMapIntensity > M.plaster.envMapIntensity);
+  assert.ok(M.glass.envMapIntensity < M.roof.envMapIntensity);
+});
+
+test('makeMaterial produces distinct cache keys for wrap and envMapIntensity options', () => {
+  const a = makeMaterial({ wrap: 0.08, envMapIntensity: 0.8 });
+  const b = makeMaterial({ wrap: 0.22, envMapIntensity: 0.8 });
+  const c = makeMaterial({ wrap: 0.08, envMapIntensity: 1.25 });
+  assert.notEqual(a.customProgramCacheKey(), b.customProgramCacheKey());
+  assert.notEqual(a.customProgramCacheKey(), c.customProgramCacheKey());
+});
+
+test('atmosphere presets configure sculptural sun-to-fill contrast, fine contact AO, and smooth IBL transitions', () => {
+  for (const [name, p] of Object.entries(PRESETS)) {
+    assert.ok(p.aoIntensity >= 1.8 && p.aoIntensity <= 2.3, `${name} aoIntensity out of contact range (${p.aoIntensity})`);
+    assert.ok(p.envIntensity > 0 && p.envIntensity <= 0.6, `${name} envIntensity should stay restrained (${p.envIntensity})`);
+    assert.match(p.shadowFill, /^#[0-9a-f]{6}$/i, `${name} shadowFill must be hex color`);
+  }
+
+  // Daytime key-to-hemisphere ratio should stay strongly directional (>= 3.5x) for crisp miniature sculpting
+  assert.ok(PRESETS.afternoon.sunIntensity / PRESETS.afternoon.hemiIntensity >= 3.5);
+
+  const scene = new THREE.Scene();
+  const sun = new THREE.DirectionalLight();
+  const hemi = new THREE.HemisphereLight();
+  const cloudMat = new THREE.MeshStandardMaterial();
+  const atmos = new Atmosphere({ scene, sun, hemi, cloudMat, waterMats: [] }, 'afternoon');
+
+  assert.equal(scene.environmentIntensity, PRESETS.afternoon.envIntensity);
+  assert.equal(`#${U.uShadowFill.value.getHexString()}`, PRESETS.afternoon.shadowFill.toLowerCase());
+
+  // Non-instant transition smoothly interpolates envIntensity and uShadowFill
+  atmos.set('night', false);
+  atmos.update(1.2); // halfway through 2.4s transition
+  assert.ok(
+    scene.environmentIntensity < PRESETS.afternoon.envIntensity &&
+      scene.environmentIntensity > PRESETS.night.envIntensity,
+  );
+  atmos.update(2.0);
+  assert.equal(scene.environmentIntensity, PRESETS.night.envIntensity);
+});

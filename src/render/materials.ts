@@ -19,6 +19,8 @@ export const U = {
   uSunColor: { value: new THREE.Color('#ffe2b8') },
   uSkyZenith: { value: new THREE.Color('#8ec5e8') },
   uSkyHorizon: { value: new THREE.Color('#fde6c8') },
+  /** 微量次表面/天光暗部漫射补光色（仅防死黑，保持深邃立体的冷暖明暗对比） */
+  uShadowFill: { value: new THREE.Color('#8ea8cc') },
   uLampColor: { value: new THREE.Color(P.lampGlow) },
   uCaustics: { value: 1 },
   /** 云影强度：白天有缓慢飘过的云影，夜里关闭 */
@@ -62,7 +64,8 @@ float mt_caustic(vec2 p, float t){
 export interface MatOpts {
   roughness?: number;
   metalness?: number;
-  /** 世界空间噪声扰动漫反射色（灰泥、地面的手绘颗粒感） */
+  envMapIntensity?: number;
+  /** 世界空间噪声扰动漫反射色（灰泥、地面的手工微变化，按像素足迹抗锯齿过滤） */
   painterly?: number;
   painterlyScale?: number;
   /** 树叶/灌木：带 wind 顶点属性的整体摆动 */
@@ -81,17 +84,18 @@ export interface MatOpts {
   translucency?: number;
   side?: THREE.Side;
   flatShading?: boolean;
-  /** 向上的柔和天光增益，避免阴影侧发闷 */
+  /** 克制的暗部柔光包裹（0..1）：防止背光死黑，同时保留扎实的建筑立体明暗体积 */
   wrap?: number;
-  /** 世界空间手绘微肌理与法线浮雕（彻底去除纯色塑料感） */
+  /** 世界空间微距材质肌理与法线浮雕（基于屏幕像素足迹 Nyquist 抗锯齿：近观极致细腻，远观零噪点） */
   grain?: 'wood' | 'plaster' | 'stone' | 'canvas' | 'roof';
 }
 
 export function makeMaterial(opts: MatOpts = {}): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({
     vertexColors: true,
-    roughness: opts.roughness ?? 0.86,
+    roughness: opts.roughness ?? 0.84,
     metalness: opts.metalness ?? 0,
+    envMapIntensity: opts.envMapIntensity ?? 1.0,
     side: opts.side ?? THREE.FrontSide,
     flatShading: opts.flatShading ?? false,
   });
@@ -104,14 +108,19 @@ export function makeMaterial(opts: MatOpts = {}): THREE.MeshStandardMaterial {
   if (opts.underwater) defines.push('MT_UNDERWATER');
   if (opts.glass) defines.push('MT_GLASS');
   if (opts.translucency) defines.push('MT_TRANSLUCENT');
+  if (opts.wrap) defines.push('MT_WRAP');
   if (opts.grain) defines.push('MT_GRAIN', `MT_GRAIN_${opts.grain.toUpperCase()}`);
-  const key = defines.join('|') + `|${opts.painterly ?? 0}|${opts.painterlyScale ?? 1}|${opts.translucency ?? 0}`;
+  const key =
+    defines.join('|') +
+    `|${opts.painterly ?? 0}|${opts.painterlyScale ?? 1}|${opts.translucency ?? 0}|${opts.wrap ?? 0}|${opts.envMapIntensity ?? 1}`;
 
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, U);
     shader.uniforms.uPainterly = { value: opts.painterly ?? 0 };
     shader.uniforms.uPainterlyScale = { value: opts.painterlyScale ?? 1 };
     shader.uniforms.uTranslucency = { value: opts.translucency ?? 0 };
+    shader.uniforms.uWrap = { value: opts.wrap ?? 0 };
+    shader.uniforms.uEnvScale = { value: opts.envMapIntensity ?? 1 };
     const defs = defines.map((d) => `#define ${d}`).join('\n') + '\n';
 
     shader.vertexShader = shader.vertexShader
@@ -214,6 +223,8 @@ uniform float uNight;
 uniform float uPainterly;
 uniform float uPainterlyScale;
 uniform float uTranslucency;
+uniform float uWrap;
+uniform float uEnvScale;
 uniform float uWaterLevel;
 uniform vec3 uWaterTint;
 uniform vec3 uDeepTint;
@@ -221,6 +232,7 @@ uniform vec3 uSunDir;
 uniform vec3 uSunColor;
 uniform vec3 uSkyZenith;
 uniform vec3 uSkyHorizon;
+uniform vec3 uShadowFill;
 uniform vec3 uLampColor;
 uniform float uCaustics;
 uniform float uCloudShadow;
@@ -235,24 +247,37 @@ varying float vMtH;
 varying float vMtGlow;
 #endif
 ${GLSL_NOISE}
+float mt_band(float px, float freq) {
+  return 1.0 - smoothstep(0.16, 0.46, px * freq);
+}
 #ifdef MT_GRAIN
-float mt_grainHeight(vec3 p) {
+float mt_grainHeight(vec3 p, float px) {
   #if defined(MT_GRAIN_WOOD)
-    float ring = mt_vnoise(vec3(p.x * 16.0, p.y * 3.2, p.z * 16.0));
-    float fine = mt_vnoise(vec3(p.x * 46.0, p.y * 7.5, p.z * 46.0));
-    return ring * 0.65 + fine * 0.35;
+    float w1 = mt_band(px, 13.5);
+    float w2 = mt_band(px, 38.0);
+    float ring = (mt_vnoise(vec3(p.x * 13.5, p.y * 2.8, p.z * 13.5)) - 0.5) * w1;
+    float fine = (mt_vnoise(vec3(p.x * 38.0, p.y * 6.5, p.z * 38.0)) - 0.5) * w2;
+    return 0.5 + ring * 0.66 + fine * 0.34;
   #elif defined(MT_GRAIN_PLASTER)
-    return mt_vnoise(p * 6.5) * 0.58 + mt_vnoise(p * 22.0) * 0.42;
+    // 手工抹刀灰泥起伏（中近景可见真实立体墙面感）+ 细腻矿物微粒（近景精致，远景自动滤除）
+    float w1 = mt_band(px, 4.8);
+    float w2 = mt_band(px, 18.5);
+    return 0.5 + (mt_vnoise(p * 4.8) - 0.5) * 0.62 * w1 + (mt_vnoise(p * 18.5) - 0.5) * 0.38 * w2;
   #elif defined(MT_GRAIN_STONE)
-    return mt_vnoise(p * 12.0) * 0.52 + mt_vnoise(p * 34.0) * 0.48;
+    float w1 = mt_band(px, 8.5);
+    float w2 = mt_band(px, 26.0);
+    return 0.5 + (mt_vnoise(p * 8.5) - 0.5) * 0.58 * w1 + (mt_vnoise(p * 26.0) - 0.5) * 0.42 * w2;
   #elif defined(MT_GRAIN_CANVAS)
-    float w1 = sin(p.x * 86.0) * sin(p.z * 86.0);
-    float w2 = sin(p.y * 86.0) * sin((p.x + p.z) * 62.0);
-    return 0.5 + (w1 + w2) * 0.25 + (mt_vnoise(p * 14.0) - 0.5) * 0.35;
+    float wWeave = mt_band(px, 68.0);
+    float wFold = mt_band(px, 11.0);
+    float w1 = sin(p.x * 68.0) * sin(p.z * 68.0);
+    float w2 = sin(p.y * 68.0) * sin((p.x + p.z) * 50.0);
+    return 0.5 + (w1 + w2) * 0.24 * wWeave + (mt_vnoise(p * 11.0) - 0.5) * 0.36 * wFold;
   #else
-    // 陶瓦屋顶：细腻手绘瓦陇起伏 + 陶瓷微颗粒
-    float tile = 0.5 + 0.5 * sin(p.y * 26.0 + mt_vnoise(p * 3.5) * 1.4);
-    return tile * 0.38 + mt_vnoise(p * 10.5) * 0.42 + mt_vnoise(p * 28.0) * 0.2;
+    // 陶瓦/石板屋顶（已有实体 3D 瓦片几何）：仅叠加平滑细腻的矿物釉面微起伏，避免与 3D 瓦棱产生二次高频摩尔噪点
+    float wTile = mt_band(px, 6.5);
+    float wFine = mt_band(px, 16.0);
+    return 0.5 + (mt_vnoise(p * 6.5) - 0.5) * 0.68 * wTile + (mt_vnoise(p * 16.0) - 0.5) * 0.32 * wFine;
   #endif
 }
 #endif
@@ -269,32 +294,44 @@ float mt_grainHeight(vec3 p) {
         '#include <color_fragment>',
         /* glsl */ `
 #include <color_fragment>
+#if defined(MT_PAINTERLY) || defined(MT_GRAIN)
+// 解析式平滑屏幕像素足迹（针对 30° 微距长焦校准）：连续 C∞ 无几何台阶二阶导数尖峰，杜绝 3D 瓦棱/石缝边缘闪烁白点
+float mtPxSize = length(cameraPosition - vMtWorld) * 0.00072;
+#endif
+#ifdef MT_GRAIN
+float mtGrainVal = mt_grainHeight(vMtWorld, mtPxSize);
+float mtGrainDx = dFdx(mtGrainVal);
+float mtGrainDy = dFdy(mtGrainVal);
+#endif
 #ifdef MT_PAINTERLY
 {
   vec3 q = vMtWorld * uPainterlyScale;
-  float n = mt_vnoise(q * 1.3) * 0.55 + mt_vnoise(q * 4.7) * 0.3 + mt_vnoise(q * 13.0) * 0.15;
-  diffuseColor.rgb *= 1.0 + (n - 0.5) * uPainterly;
+  float n =
+    (mt_vnoise(q * 1.3) - 0.5) * 0.58 * mt_band(mtPxSize, 1.3 * uPainterlyScale) +
+    (mt_vnoise(q * 4.7) - 0.5) * 0.28 * mt_band(mtPxSize, 4.7 * uPainterlyScale) +
+    (mt_vnoise(q * 12.0) - 0.5) * 0.14 * mt_band(mtPxSize, 12.0 * uPainterlyScale);
+  diffuseColor.rgb *= 1.0 + n * uPainterly;
 }
 #endif
 #ifdef MT_GRAIN
 {
-  float g = mt_grainHeight(vMtWorld);
+  float gDelta = mtGrainVal - 0.5;
   #if defined(MT_GRAIN_WOOD)
-    diffuseColor.rgb *= 0.93 + g * 0.14;
+    diffuseColor.rgb *= 1.0 + gDelta * 0.13;
   #elif defined(MT_GRAIN_STONE)
-    diffuseColor.rgb *= 0.91 + g * 0.17;
-    // 石基与近地石块点缀极轻温润青苔包浆（冬雪季退隐），彻底告别生硬贴地感
-    float mossMask = smoothstep(1.35, 0.48, vMtWorld.y) * smoothstep(0.42, 0.78, mt_vnoise(vMtWorld * 2.4)) * (1.0 - uSeasonWinter * 0.85);
-    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.84, 1.02, 0.78), mossMask * (0.28 + uRainWet * 0.14));
+    diffuseColor.rgb *= 1.0 + gDelta * 0.15;
+    // 石基与近地石块点缀自然温润青苔包浆（冬雪季退隐），增强实体微缩落地感
+    float mossMask = smoothstep(1.32, 0.46, vMtWorld.y) * smoothstep(0.44, 0.78, mt_vnoise(vMtWorld * 2.3)) * (1.0 - uSeasonWinter * 0.85);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.84, 1.01, 0.78), mossMask * (0.26 + uRainWet * 0.14));
   #elif defined(MT_GRAIN_CANVAS)
-    diffuseColor.rgb *= 0.96 + g * 0.08;
+    diffuseColor.rgb *= 1.0 + gDelta * 0.07;
   #elif defined(MT_GRAIN_PLASTER)
-    diffuseColor.rgb *= 0.96 + g * 0.08;
-    // 灰泥墙脚微暖自然过渡
-    float baseWarm = smoothstep(1.15, 0.5, vMtWorld.y) * (1.0 - uSeasonWinter * 0.7);
-    diffuseColor.rgb *= mix(vec3(1.0), vec3(0.95, 0.94, 0.91), baseWarm * 0.45);
+    diffuseColor.rgb *= 1.0 + gDelta * 0.065;
+    // 灰泥墙根微沉大地包浆过渡，像真实微缩模型一样稳稳扎在石基与草地上
+    float baseGround = smoothstep(1.12, 0.46, vMtWorld.y) * (1.0 - uSeasonWinter * 0.7);
+    diffuseColor.rgb *= mix(vec3(1.0), vec3(0.93, 0.91, 0.88), baseGround * 0.48);
   #else
-    diffuseColor.rgb *= 0.94 + g * 0.12;
+    diffuseColor.rgb *= 1.0 + gDelta * 0.055;
   #endif
 }
 #endif
@@ -379,27 +416,24 @@ if (vMtWorld.y > 0.45) {
 #include <normal_fragment_maps>
 #ifdef MT_GRAIN
 {
-  float h0 = mt_grainHeight(vMtWorld);
   vec3 posDx = dFdx(vViewPosition);
   vec3 posDy = dFdy(vViewPosition);
   vec3 r1 = cross(posDy, normal);
   vec3 r2 = cross(normal, posDx);
   float det = dot(posDx, r1);
   if (abs(det) > 1e-6) {
-    float dhx = dFdx(h0);
-    float dhy = dFdy(h0);
     #if defined(MT_GRAIN_STONE)
-      float bScale = 0.085;
+      float bScale = 0.082;
     #elif defined(MT_GRAIN_WOOD)
-      float bScale = 0.072;
+      float bScale = 0.068;
     #elif defined(MT_GRAIN_CANVAS)
-      float bScale = 0.048;
+      float bScale = 0.044;
     #elif defined(MT_GRAIN_PLASTER)
-      float bScale = 0.055;
+      float bScale = 0.046;
     #else
-      float bScale = 0.052;
+      float bScale = 0.024;
     #endif
-    vec3 surfGrad = sign(det) * (dhx * r1 + dhy * r2);
+    vec3 surfGrad = sign(det) * (mtGrainDx * r1 + mtGrainDy * r2);
     normal = normalize(abs(det) * normal - surfGrad * bScale);
   }
 }
@@ -412,8 +446,36 @@ if (vMtWorld.y > 0.45) {
 #include <roughnessmap_fragment>
 #ifdef MT_GRAIN
 {
-  float rg = mt_grainHeight(vMtWorld);
-  roughnessFactor = clamp(roughnessFactor + (rg - 0.5) * 0.14 - uRainWet * 0.24, 0.22, 0.98);
+  roughnessFactor = clamp(roughnessFactor + (mtGrainVal - 0.5) * 0.13 - uRainWet * 0.24, 0.20, 0.98);
+}
+#endif
+`,
+      )
+      .replace(
+        '#include <lights_fragment_maps>',
+        /* glsl */ `
+#include <lights_fragment_maps>
+#if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_PMREM ) && defined( RE_IndirectDiffuse )
+  iblIrradiance *= uEnvScale;
+#endif
+#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
+  radiance *= uEnvScale;
+#endif
+`,
+      )
+      .replace(
+        '#include <lights_fragment_end>',
+        /* glsl */ `
+#include <lights_fragment_end>
+#ifdef MT_WRAP
+{
+  // 克制的物理次表面/漫反射微包裹：消除纯黑死影，同时严守雕塑级明暗体积对比
+  vec3 wN = normalize(vMtNormalW);
+  float ndotl = dot(wN, uSunDir);
+  float halfLambert = pow(clamp(ndotl * 0.5 + 0.5, 0.0, 1.0), 1.65);
+  float wrapLift = max(halfLambert - max(ndotl, 0.0), 0.0) * uWrap;
+  vec3 wrapTint = mix(uShadowFill, uSunColor * 0.92, smoothstep(-0.25, 0.35, ndotl));
+  reflectedLight.indirectDiffuse += material.diffuseContribution * wrapTint * (wrapLift * 0.24) * (1.0 - uNight * 0.78);
 }
 #endif
 `,
@@ -421,18 +483,13 @@ if (vMtWorld.y > 0.45) {
       .replace(
         '#include <opaque_fragment>',
         /* glsl */ `
-#ifdef MT_GRAIN
+#if defined(MT_GRAIN) && defined(MT_GRAIN_CANVAS)
 {
+  // 仅对亚麻/棉布遮阳篷与织物保留微弱绒面逆光散射，墙石屋瓦完全交由真实 PBR + PMREM 高光表现
   vec3 N = normalize(vMtNormalW);
   vec3 V = normalize(cameraPosition - vMtWorld);
-  float rim = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 2.8);
-  #if defined(MT_GRAIN_CANVAS)
-    // 亚麻/棉布织物柔和绒面边缘泛光
-    outgoingLight += diffuseColor.rgb * (0.14 * rim) * mix(uSunColor, vec3(0.7, 0.78, 0.95), uNight * 0.65);
-  #else
-    // 手绘微缩模型温润边缘微高光（让倒角与雕塑轮廓更立体）
-    outgoingLight += diffuseColor.rgb * (0.075 * rim) * mix(uSunColor, vec3(0.65, 0.74, 0.92), uNight * 0.7);
-  #endif
+  float rim = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.2);
+  outgoingLight += diffuseColor.rgb * (0.09 * rim) * mix(uSunColor, vec3(0.7, 0.78, 0.95), uNight * 0.65);
 }
 #endif
 #ifdef MT_TRANSLUCENT
@@ -466,7 +523,7 @@ if (vMtWorld.y > 0.45) {
   float fres = 0.18 + 0.82 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0);
   // 一道斜向高光条，让窗户看起来像真的玻璃
   float streak = smoothstep(0.92, 1.0, sin(dot(vMtWorld, vec3(1.3, 1.9, 1.1)) * 1.7)) * 0.35;
-  vec3 refl = sky * (fres + streak) * (1.0 - uNight * 0.75);
+  vec3 refl = sky * (fres + streak) * 0.85 * (1.0 - uNight * 0.75);
   float lit = vMtGlow * uNight;
   // 每扇窗拥有微微错落的室内暖色温（蜜糖黄 / 壁炉暖橘 / 奶油台灯白）与下半窗台微亮层次
   float winSeed = mt_hash13(floor(vMtWorld * 1.15));
@@ -499,27 +556,27 @@ export function makeBulbMaterial(day = 1.1, night = 9.0): THREE.MeshBasicMateria
   return m;
 }
 
-// 共享材质实例
+// 共享材质实例：微缩建筑模型级 PBR 材质分级（矿物灰泥、微釉陶瓦、缎面木作、雕凿石基、黄铜铁艺）
 export const M = {
-  solid: makeMaterial({ painterly: 0.1, painterlyScale: 1.4 }),
-  plaster: makeMaterial({ painterly: 0.14, painterlyScale: 2.2, roughness: 0.9, grain: 'plaster' }),
-  wood: makeMaterial({ painterly: 0.12, painterlyScale: 3.0, roughness: 0.78, grain: 'wood' }),
-  stone: makeMaterial({ painterly: 0.18, painterlyScale: 2.6, roughness: 0.88, grain: 'stone' }),
+  solid: makeMaterial({ painterly: 0.08, painterlyScale: 1.4, roughness: 0.82, envMapIntensity: 0.9, wrap: 0.10 }),
+  plaster: makeMaterial({ painterly: 0.10, painterlyScale: 2.0, roughness: 0.88, envMapIntensity: 0.82, wrap: 0.14, grain: 'plaster' }),
+  wood: makeMaterial({ painterly: 0.10, painterlyScale: 2.6, roughness: 0.64, envMapIntensity: 0.95, wrap: 0.10, grain: 'wood' }),
+  stone: makeMaterial({ painterly: 0.14, painterlyScale: 2.3, roughness: 0.82, envMapIntensity: 0.85, wrap: 0.08, grain: 'stone' }),
   roof: (() => {
-    const r = makeMaterial({ painterly: 0.08, painterlyScale: 2.0, roughness: 0.68, grain: 'roof' });
+    const r = makeMaterial({ painterly: 0.07, painterlyScale: 1.9, roughness: 0.48, envMapIntensity: 1.15, wrap: 0.10, grain: 'roof' });
     r.polygonOffset = true;
     r.polygonOffsetFactor = -0.6;
     r.polygonOffsetUnits = -0.6;
     return r;
   })(),
-  metal: makeMaterial({ roughness: 0.38, metalness: 0.42 }),
-  canvas: makeMaterial({ painterly: 0.05, painterlyScale: 5.0, roughness: 0.94, side: THREE.DoubleSide, translucency: 0.35, grain: 'canvas' }),
-  glass: makeMaterial({ glass: true, roughness: 0.15 }),
-  foliage: makeMaterial({ foliageWind: true, leafColor: true, translucency: 0.9, painterly: 0.14, painterlyScale: 1.8, roughness: 0.95 }),
-  foliageStatic: makeMaterial({ leafColor: true, translucency: 0.7, painterly: 0.12, painterlyScale: 2.0, roughness: 0.95 }),
-  grass: makeMaterial({ grass: true, translucency: 0.6, roughness: 0.95, side: THREE.DoubleSide }),
-  flower: makeMaterial({ flower: true, translucency: 0.5, roughness: 0.8, side: THREE.DoubleSide }),
-  flowerStatic: makeMaterial({ translucency: 0.5, roughness: 0.8 }),
+  metal: makeMaterial({ roughness: 0.28, metalness: 0.68, envMapIntensity: 1.35 }),
+  canvas: makeMaterial({ painterly: 0.05, painterlyScale: 4.5, roughness: 0.92, envMapIntensity: 0.75, side: THREE.DoubleSide, translucency: 0.32, wrap: 0.16, grain: 'canvas' }),
+  glass: makeMaterial({ glass: true, roughness: 0.12, envMapIntensity: 0.55 }),
+  foliage: makeMaterial({ foliageWind: true, leafColor: true, translucency: 0.85, painterly: 0.11, painterlyScale: 1.7, roughness: 0.88, envMapIntensity: 0.72, wrap: 0.22 }),
+  foliageStatic: makeMaterial({ leafColor: true, translucency: 0.68, painterly: 0.10, painterlyScale: 1.9, roughness: 0.88, envMapIntensity: 0.72, wrap: 0.18 }),
+  grass: makeMaterial({ grass: true, translucency: 0.55, roughness: 0.92, envMapIntensity: 0.70, side: THREE.DoubleSide, wrap: 0.14 }),
+  flower: makeMaterial({ flower: true, translucency: 0.5, roughness: 0.76, envMapIntensity: 0.85, side: THREE.DoubleSide, wrap: 0.18 }),
+  flowerStatic: makeMaterial({ translucency: 0.5, roughness: 0.76, envMapIntensity: 0.85, wrap: 0.18 }),
   bulb: makeBulbMaterial(0.55, 10.0),
   lantern: makeBulbMaterial(0.42, 6.0),
 };
