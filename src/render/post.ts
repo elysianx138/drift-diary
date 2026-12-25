@@ -33,11 +33,11 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
   vec3 c = max(inputColor.rgb, 0.0);
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = mix(vec3(l), c, uSaturation);
-  // 分离色调：阴影偏冷紫，亮部偏暖
-  float sh = 1.0 - smoothstep(0.0, 0.45, l);
-  float hi = smoothstep(0.45, 1.0, l);
-  c = mix(c, c * uShadowTint * 1.6, sh * 0.18);
-  c = mix(c, c * uHighlightTint * 1.15, hi * 0.14);
+  // 分离色调：暗部保持深邃清澈的空气冷蓝，亮部赋予自然阳光暖金
+  float sh = 1.0 - smoothstep(0.0, 0.42, l);
+  float hi = smoothstep(0.52, 1.0, l);
+  c = mix(c, c * uShadowTint * 1.55, sh * 0.16);
+  c = mix(c, c * uHighlightTint * 1.14, hi * 0.13);
   // 柔和 S 曲线
   vec3 s = c * c * (3.0 - 2.0 * c);
   c = mix(c, s, uContrast);
@@ -52,11 +52,11 @@ export class GradeEffect extends Effect {
   constructor() {
     super('GradeEffect', gradeFrag, {
       uniforms: new Map<string, THREE.Uniform>([
-        ['uShadowTint', new THREE.Uniform(new THREE.Color('#6f86d0'))],
-        ['uHighlightTint', new THREE.Uniform(new THREE.Color('#ffe3b0'))],
-        ['uSaturation', new THREE.Uniform(1.06)],
-        ['uContrast', new THREE.Uniform(0.12)],
-        ['uGrain', new THREE.Uniform(0.012)],
+        ['uShadowTint', new THREE.Uniform(new THREE.Color('#6c84cf'))],
+        ['uHighlightTint', new THREE.Uniform(new THREE.Color('#ffe4b5'))],
+        ['uSaturation', new THREE.Uniform(1.03)],
+        ['uContrast', new THREE.Uniform(0.13)],
+        ['uGrain', new THREE.Uniform(0.0035)],
         ['uTime', new THREE.Uniform(0)],
       ]),
     });
@@ -80,6 +80,9 @@ export interface Post {
 
 export type Quality = 'low' | 'high' | 'ultra';
 
+export const TILT_DEFAULT_FOCUS = 1.18;
+export const TILT_DEFAULT_FEATHER = 0.68;
+
 export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, quality: Quality): Post {
   const isEco = quality === 'low';
   const composer = new EffectComposer(renderer, {
@@ -93,17 +96,18 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
   if (!isEco) {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     const ao = new N8AOPostPass(scene, camera, size.x, size.y);
-    ao.configuration.aoRadius = 1.4;
-    ao.configuration.distanceFalloff = 1.0;
-    ao.configuration.intensity = 2.8;
-    ao.configuration.color = new THREE.Color('#2f2a42');
-    // 半分辨率 + 适中采样数：与全分辨率高采样肉眼几乎无差，但 GPU 开销低一半以上
+    // 微缩建筑模型级「精细缝隙接触 AO」：紧凑 0.58m 半径压深瓦缝、窗框、檐口与石基接缝，绝不污染大面草地与墙身
+    ao.configuration.aoRadius = 0.58;
+    ao.configuration.distanceFalloff = 1.35;
+    ao.configuration.intensity = 2.05;
+    ao.configuration.color = new THREE.Color('#2b2638');
+    // 半分辨率 + 充足采样降噪：保证精细接触影边缘利落无斑点
     ao.configuration.halfRes = quality !== 'ultra';
     ao.setQualityMode(quality === 'ultra' ? 'High' : 'Low');
     if (quality === 'high') {
-      ao.configuration.aoSamples = 8;
-      ao.configuration.denoiseSamples = 4;
-      ao.configuration.denoiseRadius = 12;
+      ao.configuration.aoSamples = 12;
+      ao.configuration.denoiseSamples = 6;
+      ao.configuration.denoiseRadius = 8;
     }
     ao.configuration.gammaCorrection = false;
     composer.addPass(ao);
@@ -133,11 +137,11 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
     const smaa = new SMAAEffect({ preset: quality === 'ultra' ? SMAAPreset.HIGH : SMAAPreset.MEDIUM });
     composer.addPass(new EffectPass(camera, smaa));
 
-    // 移轴：画面中部约 45% 完全清晰，上下边缘（远海与前景）渐虚
+    // 移轴微距景深：扩大中部锐利焦点区（如 f/8 微距镜头），仅柔化远海天际与极前景
     tilt = new TiltShiftEffect({
-      focusArea: 1.05,
-      feather: 0.62,
-      offset: -0.06,
+      focusArea: TILT_DEFAULT_FOCUS,
+      feather: TILT_DEFAULT_FEATHER,
+      offset: -0.05,
       kernelSize: KernelSize.SMALL,
     });
     composer.addPass(new EffectPass(camera, tilt));
@@ -145,10 +149,10 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
 
   const bloom = new BloomEffect({
     mipmapBlur: true,
-    luminanceThreshold: isEco ? 0.9 : 0.85,
-    luminanceSmoothing: 0.25,
-    intensity: isEco ? 0.42 : 0.55,
-    radius: isEco ? 0.58 : 0.72,
+    luminanceThreshold: isEco ? 0.92 : 0.88,
+    luminanceSmoothing: 0.32,
+    intensity: isEco ? 0.38 : 0.48,
+    radius: isEco ? 0.56 : 0.68,
     levels: isEco ? 4 : 6,
   });
   const tmName = new URLSearchParams(location.search).get('tm') ?? 'aces';
@@ -156,7 +160,7 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
     tmName === 'agx' ? ToneMappingMode.AGX : tmName === 'neutral' ? ToneMappingMode.NEUTRAL : ToneMappingMode.ACES_FILMIC;
   const tone = new ToneMappingEffect({ mode: tmMode });
   const grade = new GradeEffect();
-  const vignette = new VignetteEffect({ offset: 0.3, darkness: 0.42 });
+  const vignette = new VignetteEffect({ offset: 0.36, darkness: 0.32 });
   composer.addPass(new EffectPass(camera, bloom, tone, grade, vignette));
 
   return {
