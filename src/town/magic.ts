@@ -4,8 +4,11 @@ import { Rng } from '../core/rng';
 import { P } from '../core/palette';
 import { Kit } from '../build/kit';
 import { bistroChair, bistroTable, cup, stringLights, vase } from '../build/props';
+import { pottedPlant } from '../build/parts';
 import { alignToGround, PATH_STONES, slabGeometry } from '../build/stones';
+import { stoneBox } from '../core/geo';
 import { coastDistance } from '../world/terrain';
+import { pathKindAt } from '../world/layout';
 import type { Cell } from './grid';
 import { FH, MAX_FLOORS, hash3, type BlockColor, type TownCtx } from './building';
 
@@ -428,42 +431,369 @@ export function buildSunroomCell(kit: Kit, cell: Cell, y0: number, rng: Rng): nu
 }
 
 // ---------------------------------------------------------------------------
-// 3. 跨街暖光灯串与彩色三角旗 / 空中花环（窄街 / 夹道空间魔法）
+// 3. 跨街暖光灯串、彩色三角旗与「窄巷锻铁石柱玫瑰花拱门」（邻接空间魔法）
 // ---------------------------------------------------------------------------
+
+/** 在两栋隔小路相对的房屋之间架起一座「微缩锻铁石柱玫瑰花藤拱门 + 拱心暖光吊灯」 */
+export function buildAlleyFlowerArch(
+  kit: Kit,
+  rng: Rng,
+  mx: number,
+  mz: number,
+  ux: number,
+  uz: number,
+  gLeft: number,
+  gRight: number,
+  spanHalf: number,
+): void {
+  // 局部 +X 沿 (ux, 0, uz) 横跨小路，局部 +Z 沿 (-uz, 0, ux) 顺着小路走向（右手正交基 det = +1）
+  const rotY = Math.atan2(-uz, ux);
+  const baseY = Math.min(gLeft, gRight);
+  const M0 = T(mx, baseY, mz, 0, rotY, 0);
+  const at = (m: THREE.Matrix4) => M0.clone().multiply(m);
+
+  const pedH = 0.46;
+  const postTop = 1.98;
+  const apexY = 2.68;
+  const zOff = 0.11;
+  const bloomCols = [P.flowerPink, P.flowerCoral, P.flowerRose, '#fffaf2', P.flowerLavender];
+
+  // 1. 两侧青石倒角柱础墩座 + 双排纤细锻铁立柱与横格花架
+  for (const s of [-1, 1]) {
+    const x = s * spanHalf;
+    const drop = s < 0 ? gLeft - baseY : gRight - baseY;
+    const ph = pedH + Math.max(0, drop);
+    kit.stone.add(rbox(0.30, ph + 0.12, 0.32, 0.032), {
+      m: at(T(x, (ph - 0.12) / 2, 0)),
+      color: P.stoneWarm,
+    });
+    kit.stone.add(rbox(0.36, 0.075, 0.38, 0.022), {
+      m: at(T(x, ph + 0.02, 0)),
+      color: '#dfd6c7',
+    });
+
+    const pH = postTop - ph;
+    for (const tz of [-zOff, zOff]) {
+      kit.metal.add(cyl(0.024, 0.028, pH, 7), {
+        m: at(T(x, ph + 0.05 + pH / 2, tz)),
+        color: P.iron,
+      });
+    }
+    for (let r = 0; r < 4; r++) {
+      const ry = ph + 0.28 + r * ((pH - 0.36) / 3);
+      kit.metal.add(rbox(0.024, 0.024, zOff * 2 + 0.03, 0.006), {
+        m: at(T(x, ry, 0)),
+        color: P.iron,
+      });
+    }
+  }
+
+  // 2. 双肋圆弧锻铁拱圈 + 拱顶横向花格撑杆
+  const archSegs = 12;
+  for (const tz of [-zOff, zOff]) {
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= archSegs; i++) {
+      const a = Math.PI - (i / archSegs) * Math.PI;
+      const ax = Math.cos(a) * spanHalf;
+      const ay = postTop + Math.sin(a) * (apexY - postTop);
+      pts.push(V(ax, ay, tz).applyMatrix4(M0));
+    }
+    kit.metal.add(taperTube(pts, () => 0.026, 6, 12), { color: P.iron });
+  }
+  for (let i = 1; i < archSegs; i++) {
+    const a = Math.PI - (i / archSegs) * Math.PI;
+    const ax = Math.cos(a) * spanHalf;
+    const ay = postTop + Math.sin(a) * (apexY - postTop);
+    kit.metal.add(rbox(0.024, 0.024, zOff * 2 + 0.04, 0.006), {
+      m: at(T(ax, ay, 0)),
+      color: P.iron,
+    });
+  }
+
+  // 3. 攀爬而上的繁茂绿藤与多层立体玫瑰花簇
+  for (let i = 0; i <= 14; i++) {
+    const t = i / 14;
+    const a = Math.PI * (1 - t);
+    const fx = Math.cos(a) * (spanHalf + 0.03);
+    const fy = postTop - 0.15 + Math.sin(a) * (apexY - postTop + 0.2);
+    const fz = rng.jitter(zOff * 0.9);
+    kit.leaves.add(blob(rng.range(0.14, 0.21), { detail: 1, amp: 0.28, freq: 3, seed: rng.range(0, 99) }), {
+      m: at(T(fx, fy, fz)),
+      color: vary(rng.pick([P.leaf1, P.leaf2, P.leaf3]), rng, 0.04, 0.04, 0),
+      attrs: { wind: 0.16 },
+    });
+    if (i % 2 === 0 || rng.chance(0.55)) {
+      for (let b = 0; b < 2; b++) {
+        kit.flowers.add(sphere(rng.range(0.052, 0.078), 7, 5), {
+          m: at(T(fx + rng.jitter(0.09), fy + 0.05 + rng.jitter(0.07), fz + rng.jitter(0.09))),
+          color: rng.pick(bloomCols),
+        });
+      }
+    }
+  }
+  // 两侧柱身攀缘绿藤
+  for (const s of [-1, 1]) {
+    for (let k = 0; k < 4; k++) {
+      const ly = pedH + 0.24 + k * 0.36;
+      kit.leaves.add(blob(0.13, { detail: 1, amp: 0.26, freq: 3, seed: rng.range(0, 99) }), {
+        m: at(T(s * (spanHalf + 0.04), ly, rng.jitter(0.08))),
+        color: vary(P.leaf2, rng, 0.04, 0.04, 0),
+        attrs: { wind: 0.12 },
+      });
+      if (k % 2 === 1) {
+        kit.flowers.add(sphere(0.055, 7, 5), {
+          m: at(T(s * (spanHalf + 0.08), ly + 0.04, rng.jitter(0.08))),
+          color: rng.pick(bloomCols),
+        });
+      }
+    }
+  }
+
+  // 4. 拱心垂挂锻铁暖光小提灯
+  kit.metal.add(cyl(0.012, 0.012, 0.22, 5), { m: at(T(0, apexY - 0.11, 0)), color: P.iron });
+  kit.metal.add(cyl(0.02, 0.095, 0.08, 7), { m: at(T(0, apexY - 0.22, 0)), color: P.iron });
+  kit.bulb.add(sphere(0.072, 8, 6), { m: at(T(0, apexY - 0.29, 0)), color: P.lampGlow });
+  const lightWorld = V(0, apexY - 0.32, 0).applyMatrix4(M0);
+  kit.lights.push({ pos: lightWorld, color: P.lampGlow, intensity: 1.35, distance: 7.5 });
+}
+
+/** 判断对偶格 cm 的第 e 条边在 cm 对面最正对（法线最反向且不相邻）的那条边编号 */
+function oppositeCellEdge(cm: Cell, e: number): number {
+  const n = cm.nbr.length;
+  let best = -1;
+  let bestDot = -0.52;
+  for (let j = 0; j < n; j++) {
+    if (j === e || (j + 1) % n === e || (e + 1) % n === j) continue;
+    const dot = cm.nx[e] * cm.nx[j] + cm.nz[e] * cm.nz[j];
+    if (dot < bestDot) {
+      bestDot = dot;
+      best = j;
+    }
+  }
+  return best;
+}
+
+/** 校验拱门石墩中心 (px, pz) 是否与房屋 cell 在 edgeIdx 边上可能生成的任何门、台阶、门头雨棚及商铺遮阳棚保持充足纯几何净距 */
+function pierClearsWallDoors(cell: Cell, edgeIdx: number, px: number, pz: number): boolean {
+  const n = cell.cx.length;
+  const j = (edgeIdx + 1) % n;
+  const ax = cell.cx[edgeIdx];
+  const az = cell.cz[edgeIdx];
+  const bx = cell.cx[j];
+  const bz = cell.cz[j];
+  const nx = cell.nx[edgeIdx];
+  const nz = cell.nz[edgeIdx];
+  const outD = (px - ax) * nx + (pz - az) * nz;
+  // 石墩半宽 0.18m，距外墙至少留 0.20m，防止切入灰泥墙或转角隅石
+  if (outD < 0.2) return false;
+  const L = Math.hypot(bx - ax, bz - az);
+  if (L < 1.7) return true;
+  // 任何可开店宽墙（L >= 2.6，无论单层商铺或双层/多格冰淇淋店/书店）遮阳棚范围为 s ∈ [0.20, L - 0.20]、外探 0.95m；
+  // 纯几何避让使选举仅依赖层数而不依赖色块编号，严格兼容同层数换色与阳光花房改造
+  if (L >= 2.6 && outD < 1.12) {
+    const s = ((px - ax) * (bx - ax) + (pz - az) * (bz - az)) / L;
+    if (s > 0.19 && s < L - 0.19) return false;
+  }
+  const doorTs = L >= 3.3 ? [0.3, 0.32, 0.5] : L >= 3.0 ? [0.3, 0.5] : [0.5];
+  for (const t of doorTs) {
+    const dx = ax + (bx - ax) * t;
+    const dz = az + (bz - az) * t;
+    const rx = px - dx;
+    const rz = pz - dz;
+    const lz = rx * nx + rz * nz;
+    const lx = Math.abs(rx * nz - rz * nx);
+    // 台阶宽 1.6m（半宽 0.80m）、探出至 0.85m；要求纵向或外向至少留出 >= 0.27m 净空（大于石墩半宽 0.18m）
+    const qx = lx - 0.82;
+    const qz = Math.abs(lz - 0.42) - 0.42;
+    const boxDist = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0);
+    if (boxDist < 0.27) return false;
+  }
+  return true;
+}
+
+interface ElectedArch {
+  v: number;
+  w: number;
+  archX: number;
+  archZ: number;
+  ux: number;
+  uz: number;
+  gL: number;
+  gR: number;
+  spanHalf: number;
+  score: number;
+}
+
+/**
+ * 为路格 midCell 在全镇范围内唯一、确定性地选举至多一对正对花巷拱门（杜绝 4/5/6 边形路格双对边 X 交叉重叠，且严格独立于盖房顺序）。
+ */
+function electArchForMidCell(ctx: TownCtx, midCell: number): ElectedArch | null {
+  ctx.probe?.(midCell);
+  if (ctx.stack(midCell).length > 0) return null;
+  const cm = ctx.grid.cell(midCell);
+  const rkCenter = pathKindAt(cm.x, cm.z);
+  if (rkCenter === 'modern' || rkCenter === 'rail') return null;
+
+  const n = cm.nbr.length;
+  for (const u of cm.nbr) {
+    if (u >= 0) ctx.probe?.(u);
+  }
+
+  let best: ElectedArch | null = null;
+  for (let i = 0; i < n; i++) {
+    const opp = oppositeCellEdge(cm, i);
+    if (opp <= i || oppositeCellEdge(cm, opp) !== i) continue;
+    const uA = cm.nbr[i];
+    const uB = cm.nbr[opp];
+    if (uA < 0 || uB < 0) continue;
+    const v = Math.min(uA, uB);
+    const w = Math.max(uA, uB);
+    const iv = uA < uB ? i : opp;
+    const iw = uA < uB ? opp : i;
+    const cv = ctx.grid.cell(v);
+    const cw = ctx.grid.cell(w);
+    if (cv.nbr.includes(w)) continue;
+    const fv = ctx.stack(v).length;
+    const fw = ctx.stack(w).length;
+    if (fv < 1 || fw < 1) continue;
+    const dist = Math.hypot(cw.x - cv.x, cw.z - cv.z);
+    if (dist < 4.2 || dist > 7.5) continue;
+    if (!(fv === 1 || fw === 1 || hash3(v, w, 313) % 3 === 0)) continue;
+
+    const evOnV = cv.nbr.indexOf(midCell);
+    const ewOnW = cw.nbr.indexOf(midCell);
+    if (evOnV < 0 || ewOnW < 0) continue;
+
+    const iv2 = (iv + 1) % n;
+    const iw2 = (iw + 1) % n;
+    const avx = cm.cx[iv];
+    const avz = cm.cz[iv];
+    const bvx = cm.cx[iv2];
+    const bvz = cm.cz[iv2];
+    // 对边沿巷道同向对齐：cm 的 iv 边从 av -> bv，对边 iw 反向，故取 bw -> aw 与 av -> bv 对齐
+    let awx = cm.cx[iw2];
+    let awz = cm.cz[iw2];
+    let bwx = cm.cx[iw];
+    let bwz = cm.cz[iw];
+    if ((bvx - avx) * (bwx - awx) + (bvz - avz) * (bwz - awz) < 0) {
+      const tx = awx;
+      const tz = awz;
+      awx = bwx;
+      awz = bwz;
+      bwx = tx;
+      bwz = tz;
+    }
+
+    // 优先立在窄巷入口端头（避开墙中门廊踏步与 [0.20, L-0.20] 商铺雨棚并自然框景巷口），若两侧无门也可立于巷中
+    const uOrder =
+      (hash3(v, w, 509) & 1) === 0
+        ? [0.06, 0.04, -0.03, -0.08, 0.94, 0.96, 1.03, 1.08, 0.5]
+        : [0.94, 0.96, 1.03, 1.08, 0.06, 0.04, -0.03, -0.08, 0.5];
+    for (const um of uOrder) {
+      const pvx = avx + (bvx - avx) * um;
+      const pvz = avz + (bvz - avz) * um;
+      const pwx = awx + (bwx - awx) * um;
+      const pwz = awz + (bwz - awz) * um;
+      const wallSpan = Math.hypot(pwx - pvx, pwz - pvz);
+      if (wallSpan < 2.24) continue;
+      const archX = (pvx + pwx) * 0.5;
+      const archZ = (pvz + pwz) * 0.5;
+      const archPathD = ctx.pathDistance(archX, archZ);
+      if (archPathD > 0.92) continue;
+      const rkArch = pathKindAt(archX, archZ);
+      if (rkArch === 'modern' || rkArch === 'rail') continue;
+
+      const ux = (pwx - pvx) / wallSpan;
+      const uz = (pwz - pvz) / wallSpan;
+      const spanHalf = Math.min(1.28, wallSpan * 0.5 - 0.25);
+      if (spanHalf < 0.87) continue;
+      const lx = archX - ux * spanHalf;
+      const lz = archZ - uz * spanHalf;
+      const rx = archX + ux * spanHalf;
+      const rz = archZ + uz * spanHalf;
+
+      if (!pierClearsWallDoors(cv, evOnV, lx, lz)) continue;
+      if (!pierClearsWallDoors(cw, ewOnW, rx, rz)) continue;
+      if (!ctx.free(lx, lz) || !ctx.free(rx, rz)) continue;
+      const gL = ctx.ground(lx, lz);
+      const gR = ctx.ground(rx, rz);
+      if (gL < 0.52 || gR < 0.52 || Math.abs(gL - gR) > 0.55) continue;
+
+      const score = ctx.pathDistance(pvx, pvz) + ctx.pathDistance(pwx, pwz) - 2 * archPathD;
+      if (!best || score > best.score + 1e-6 || (Math.abs(score - best.score) <= 1e-6 && v < best.v)) {
+        best = { v, w, archX, archZ, ux, uz, gL, gR, spanHalf, score };
+      }
+      break;
+    }
+  }
+  return best;
+}
 
 export function buildCrossStreetMagic(kit: Kit, ctx: TownCtx, cells: number[], y0: number): void {
   const ownSet = new Set(cells);
   const flagCols = ['#f7aec8', '#a8e3c7', '#ffe88e', '#9dc8f0', '#ffb899'];
   const bloomCols = [P.flowerPink, P.flowerYellow, P.flowerLavender, P.flowerRose, '#fffaf2'];
   const connectedOther = new Set<number>();
+  const archMidCells = new Set<number>();
 
   for (const v of cells) {
     const fv = ctx.stack(v).length;
-    if (fv < 2) continue;
+    if (fv < 1) continue;
     const cv = ctx.grid.cell(v);
+    // 1. 窄巷玫瑰花藤拱门：扫描与 v 直接相邻的路格 midCell，全镇唯一选举正对拱门对
+    for (const midCell of cv.nbr) {
+      if (midCell < 0 || archMidCells.has(midCell)) continue;
+      const cm = ctx.grid.cell(midCell);
+      if (ctx.pathDistance(cm.x, cm.z) > 1.25) continue;
+      const iv = cm.nbr.indexOf(v);
+      if (iv < 0) continue;
+      const opp = oppositeCellEdge(cm, iv);
+      if (opp < 0 || oppositeCellEdge(cm, opp) !== iv) continue;
+      const w = cm.nbr[opp];
+      if (w < 0 || v >= w || cv.nbr.includes(w)) continue;
+      archMidCells.add(midCell);
+      const elected = electArchForMidCell(ctx, midCell);
+      if (elected && ownSet.has(elected.v)) {
+        buildAlleyFlowerArch(
+          kit,
+          new Rng(hash3(elected.v, elected.w, 617)),
+          elected.archX,
+          elected.archZ,
+          elected.ux,
+          elected.uz,
+          elected.gL,
+          elected.gR,
+          elected.spanHalf,
+        );
+      }
+    }
+
+    // 2. 二楼以上跨街暖光灯串与马卡龙三角彩旗（仅由 v < w 的一侧负责探查与生成，避免对侧冗余重算）
     const nearby = ctx.grid.near(cv.x, cv.z, 8.2);
     for (const w of nearby) {
-      if (w === v || ownSet.has(w) || cv.nbr.includes(w)) continue;
+      if (w <= v || ownSet.has(w) || cv.nbr.includes(w)) continue;
       const cw = ctx.grid.cell(w);
       const dist = Math.hypot(cw.x - cv.x, cw.z - cv.z);
-      if (dist < 4.3 || dist > 8.2) continue;
+      if (dist < 4.2 || dist > 8.2) continue;
       const mx = (cv.x + cw.x) / 2;
       const mz = (cv.z + cw.z) / 2;
+      const midPathD = ctx.pathDistance(mx, mz);
       // 只有中间确实隔着一条小路时才探查对街格子（避免无路空地上盖房触发 9 米内所有邻居重算！）
-      if (ctx.pathDistance(mx, mz) > 1.85) continue;
+      if (midPathD > 1.85) continue;
+      if (fv < 2) continue;
       ctx.probe?.(w);
-      if (v > w || connectedOther.has(w)) continue;
       const fw = ctx.stack(w).length;
-      if (fw < 2) continue;
+      if (fw < 2 || connectedOther.has(w)) continue;
 
       const midCell = ctx.grid.at(mx, mz);
       if (midCell >= 0 && midCell !== v && midCell !== w) {
+        ctx.probe?.(midCell);
         if (ctx.stack(midCell).length > 0) continue;
       }
 
-      connectedOther.add(w);
       const dx = (cw.x - cv.x) / dist;
       const dz = (cw.z - cv.z) / dist;
+      connectedOther.add(w);
       // 两端锚在各自朝向街面的二楼檐口附近
       const rV = 1.65;
       const rW = 1.65;
@@ -560,35 +890,78 @@ export function buildCourtyardMagic(
     const cx = cw.x;
     const cz = cw.z;
 
-    // 1. 小院环形石板汀步
-    const ringCount = 7;
+    const bloomCols = [P.flowerPink, P.flowerYellow, P.flowerLavender, P.flowerRose, P.flowerCoral, '#fffaf2'];
+
+    // 1. 嵌缝青石圆盘庭院露台（Inlaid Stone Courtyard Terrace Medallion）+ 放射倒角路缘石 + 环形汀步
+    // 沿露台外周采样地形高度：若周圈跌入水面或陡坎过大则跳过；否则将青石台基与每块路缘石底部深深扎入局部最低土层之下，杜绝坡地悬空
+    const patioR = 1.16;
+    let gMinPerim = g;
+    let gMaxPerim = g;
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      const gh = ctx.ground(cx + Math.cos(a) * (patioR + 0.12), cz + Math.sin(a) * (patioR + 0.12));
+      gMinPerim = Math.min(gMinPerim, gh);
+      gMaxPerim = Math.max(gMaxPerim, gh);
+    }
+    if (gMinPerim < 0.52 || gMaxPerim - gMinPerim > 0.85) continue;
+
+    const patioBase = Math.max(g, gMaxPerim - 0.03);
+    const cylTop = patioBase + 0.048;
+    const cylBot = Math.min(patioBase - 0.192, gMinPerim - 0.18);
+    const cylH = cylTop - cylBot;
+    kit.stone.add(cyl(patioR, patioR + 0.06 + Math.min(0.14, cylH * 0.18), cylH, 18), {
+      m: T(cx, (cylTop + cylBot) * 0.5, cz),
+      color: '#d7cebd',
+    });
+    const curbCount = 14;
+    const curbTop = patioBase + 0.06;
+    for (let i = 0; i < curbCount; i++) {
+      const a = (i / curbCount) * Math.PI * 2;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const kx = cx + ca * (patioR - 0.04);
+      const kz = cz + sa * (patioR - 0.04);
+      const gk = Math.min(ctx.ground(kx, kz), ctx.ground(cx + ca * (patioR + 0.1), cz + sa * (patioR + 0.1)));
+      const curbBot = Math.min(patioBase - 0.1, gk - 0.14);
+      const curbH = curbTop - curbBot;
+      kit.stone.add(stoneBox(1, 0.22), {
+        m: T(kx, (curbTop + curbBot) * 0.5, kz, 0, -a, 0, 0.22, curbH, 0.44),
+        color: vary(i % 2 === 0 ? P.stoneWarm : '#dfd7c8', rng, 0.035, 0.03, 0.008),
+      });
+    }
+    const ringCount = 6;
     for (let i = 0; i < ringCount; i++) {
       const a = (i / ringCount) * Math.PI * 2 + rng.jitter(0.15);
-      const r = rng.range(0.65, 1.05);
+      const r = rng.range(1.36, 1.62);
       const sx = cx + Math.cos(a) * r;
       const sz = cz + Math.sin(a) * r;
-      if (ctx.ground(sx, sz) < 0.52) continue;
+      if (ctx.ground(sx, sz) < 0.52 || !ctx.free(sx, sz)) continue;
       kit.stone.add(slabGeometry(rng), {
-        m: alignToGround(sx, sz, rng.range(0, Math.PI * 2), rng.range(0.28, 0.36), -0.032, 0.75),
+        m: alignToGround(sx, sz, rng.range(0, Math.PI * 2), rng.range(0.26, 0.34), -0.032, 0.75),
         color: vary(rng.pick(PATH_STONES), rng, 0.04, 0.03, 0.01),
       });
     }
-
-    const bloomCols = [P.flowerPink, P.flowerYellow, P.flowerLavender, P.flowerRose, P.flowerCoral, '#fffaf2'];
+    // 露台两侧点缀陶土花钵
+    for (const pa of [0.45, Math.PI + 0.45]) {
+      const px = cx + Math.cos(pa) * (patioR - 0.14);
+      const pz = cz + Math.sin(pa) * (patioR - 0.14);
+      pottedPlant(kit, rng, px, patioBase + 0.048, pz, 0.68, bloomCols);
+    }
     if ((hash3(w, 17, 29) & 1) === 0) {
       // ---------------- 形态 A：爬藤木花架 + 庭院下午茶圆桌 ----------------
       const pw = 1.65;
       const pd = 1.65;
       const ph = 2.08;
+      const topY = patioBase + ph - 0.04;
       for (const sx of [-pw / 2, pw / 2]) {
         for (const sz of [-pd / 2, pd / 2]) {
           const px = cx + sx;
           const pz = cz + sz;
-          const py = ctx.ground(px, pz);
-          kit.wood.add(rbox(0.09, ph, 0.09, 0.018), { m: T(px, py + ph / 2 - 0.04, pz), color: P.wood });
+          const py = Math.min(patioBase, ctx.ground(px, pz)) - 0.12;
+          const postH = topY - py;
+          kit.wood.add(rbox(0.09, postH, 0.09, 0.018), { m: T(px, (topY + py) * 0.5, pz), color: P.wood });
         }
       }
-      const topY = g + ph - 0.04;
       for (const sx of [-pw / 2, pw / 2]) {
         kit.wood.add(rbox(0.08, 0.1, pd + 0.24, 0.016), { m: T(cx + sx, topY, cz), color: P.wood });
       }
@@ -601,7 +974,7 @@ export function buildCourtyardMagic(
         const fz = cz + rng.range(-pd * 0.45, pd * 0.45);
         kit.leaves.add(blob(rng.range(0.18, 0.26), { detail: 1, amp: 0.28, freq: 3, seed: rng.range(0, 99) }), {
           m: T(fx, topY + 0.14, fz),
-          color: vary(rng.pick([P.leaf1, P.leaf2, P.leaf3]), rng, 0.04, 0.04, 0),
+          color: vary(rng.pick([P.leaf1, P.leaf2, P.leaf3]), rng, 0.04, 0.04, 0.01),
           attrs: { wind: 0.15 },
         });
         if (rng.chance(0.8)) {
@@ -611,22 +984,22 @@ export function buildCourtyardMagic(
           });
         }
       }
-      // 花架下的下午茶小圆桌与两把椅子 + 暖光小吊灯
-      bistroTable(kit, rng, cx, g - 0.02, cz, '#fff8ee');
-      bistroChair(kit, rng, cx - 0.56, ctx.ground(cx - 0.56, cz) - 0.02, cz, Math.PI / 2, '#d6a46c');
-      bistroChair(kit, rng, cx + 0.56, ctx.ground(cx + 0.56, cz) - 0.02, cz, -Math.PI / 2, '#d6a46c');
-      cup(kit, cx + 0.11, g + 0.73, cz + 0.05, rng.range(0, 6));
-      vase(kit, rng, cx - 0.05, g + 0.73, cz - 0.04, P.flowerPink);
+      // 花架下的下午茶小圆桌与两把椅子 + 暖光小吊灯（稳落在青石圆盘露台上）
+      bistroTable(kit, rng, cx, patioBase + 0.048, cz, '#fff8ee');
+      bistroChair(kit, rng, cx - 0.56, patioBase + 0.048, cz, Math.PI / 2, '#d6a46c');
+      bistroChair(kit, rng, cx + 0.56, patioBase + 0.048, cz, -Math.PI / 2, '#d6a46c');
+      cup(kit, cx + 0.11, patioBase + 0.798, cz + 0.05, rng.range(0, 6));
+      vase(kit, rng, cx - 0.05, patioBase + 0.798, cz - 0.04, P.flowerPink);
       kit.bulb.add(sphere(0.075, 8, 6), { m: T(cx, topY - 0.12, cz), color: P.lampGlow });
       kit.lights.push({ pos: V(cx, topY - 0.2, cz), color: P.lampGlow, intensity: 1.35, distance: 7.5 });
     } else {
       // ---------------- 形态 B：石砌许愿小花泉 + 治愈系晒衣绳与微风床单 ----------------
-      // 中央圆形石砌小喷泉水池
-      kit.stone.add(cyl(0.62, 0.68, 0.34, 14), { m: T(cx, g + 0.15, cz), color: P.stoneWarm });
-      kit.glass.add(cyl(0.5, 0.5, 0.06, 14), { m: T(cx, g + 0.3, cz), color: '#7fc8dc', attrs: { glow: 0.35 } });
-      kit.stone.add(cyl(0.14, 0.18, 0.56, 10), { m: T(cx, g + 0.38, cz), color: P.trimWhite });
-      kit.stone.add(cyl(0.28, 0.12, 0.1, 10), { m: T(cx, g + 0.66, cz), color: P.trimWhite });
-      kit.bulb.add(sphere(0.085, 8, 6), { m: T(cx, g + 0.76, cz), color: '#bfefff' });
+      // 中央圆形石砌小喷泉水池（稳立在青石圆盘露台上）
+      kit.stone.add(cyl(0.62, 0.68, 0.34, 14), { m: T(cx, patioBase + 0.18, cz), color: P.stoneWarm });
+      kit.glass.add(cyl(0.5, 0.5, 0.06, 14), { m: T(cx, patioBase + 0.33, cz), color: '#7fc8dc', attrs: { glow: 0.35 } });
+      kit.stone.add(cyl(0.14, 0.18, 0.56, 10), { m: T(cx, patioBase + 0.41, cz), color: P.trimWhite });
+      kit.stone.add(cyl(0.28, 0.12, 0.1, 10), { m: T(cx, patioBase + 0.69, cz), color: P.trimWhite });
+      kit.bulb.add(sphere(0.085, 8, 6), { m: T(cx, patioBase + 0.79, cz), color: '#bfefff' });
 
       // 喷泉侧后方立一对木晒衣杆，挂着随风轻拂的彩色小衣服与手帕
       const rot = rng.range(0, Math.PI);
