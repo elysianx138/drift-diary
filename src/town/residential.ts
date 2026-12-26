@@ -664,9 +664,10 @@ export function buildRoofDormers(
       const dh = 0.76;
       const dd = 0.64;
 
-      // 老虎窗灰泥小厢体
-      kit.plaster.add(rbox(dw, dh, dd, 0.02), {
-        m: at(T(0, dh / 2, 0)),
+      // 老虎窗灰泥小厢体（向下延展 16cm 裙边嵌入微凹飞檐屋面板内部，彻底消除侧颊悬空缝隙且不穿破檐底）
+      const skirt = 0.16;
+      kit.plaster.add(rbox(dw, dh + skirt, dd, 0.02), {
+        m: at(T(0, (dh - skirt) / 2, 0)),
         color: col.wall,
       });
       // 老虎窗双坡小尖顶（左右两片斜屋面与白木博风板精确分层，彻底杜绝 Z-fighting 闪烁！）

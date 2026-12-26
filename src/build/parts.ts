@@ -313,55 +313,74 @@ export function windowPart(kit: Kit, rng: Rng, o: WinOpts): void {
   const at = (m: THREE.Matrix4) => mul(M0, m);
   const frame = o.frame ?? P.trimWhite;
   const type = o.type ?? 'rect';
-  const f = 0.075;
-  const fd = 0.11;
+  const f = 0.078;
+  const fd = 0.135;
   const glow = o.glow ?? 1;
   const w = Math.round(o.w * 50) / 50;
   const h = Math.round(o.h * 50) / 50;
+  const innerSash = '#f3ece0';
 
   if (type === 'rect') {
-    kit.wood.add(rbox(w, f, fd, 0.02), { m: at(T(0, h / 2 - f / 2, fd / 2)), color: frame });
-    kit.wood.add(rbox(w, f, fd, 0.02), { m: at(T(0, -h / 2 + f / 2, fd / 2)), color: frame });
-    kit.wood.add(rbox(f, h - 2 * f + 0.004, fd, 0.02), { m: at(T(-w / 2 + f / 2, 0, fd / 2)), color: frame });
-    kit.wood.add(rbox(f, h - 2 * f + 0.004, fd, 0.02), { m: at(T(w / 2 - f / 2, 0, fd / 2)), color: frame });
-    kit.glass.add(rbox(w - 2 * f + 0.04, h - 2 * f + 0.04, 0.02, 0.005), { m: at(T(0, 0, 0.025)), color: glassColor(rng), attrs: { glow } });
+    // 外层深倒角主窗框
+    kit.wood.add(rbox(w, f, fd, 0.022), { m: at(T(0, h / 2 - f / 2, fd / 2)), color: frame });
+    kit.wood.add(rbox(w, f, fd, 0.022), { m: at(T(0, -h / 2 + f / 2, fd / 2)), color: frame });
+    kit.wood.add(rbox(f, h - 2 * f + 0.004, fd, 0.022), { m: at(T(-w / 2 + f / 2, 0, fd / 2)), color: frame });
+    kit.wood.add(rbox(f, h - 2 * f + 0.004, fd, 0.022), { m: at(T(w / 2 - f / 2, 0, fd / 2)), color: frame });
+    // 内嵌退台次窗扇线框（营造真实双层窗洞阴影纵深）
+    const iw = w - 2 * f + 0.01;
+    const ih = h - 2 * f + 0.01;
+    const sf = 0.028;
+    kit.wood.add(rbox(iw, sf, 0.045, 0.008), { m: at(T(0, ih / 2 - sf / 2, 0.048)), color: innerSash });
+    kit.wood.add(rbox(iw, sf, 0.045, 0.008), { m: at(T(0, -ih / 2 + sf / 2, 0.048)), color: innerSash });
+    kit.wood.add(rbox(sf, ih - 2 * sf, 0.045, 0.008), { m: at(T(-iw / 2 + sf / 2, 0, 0.048)), color: innerSash });
+    kit.wood.add(rbox(sf, ih - 2 * sf, 0.045, 0.008), { m: at(T(iw / 2 - sf / 2, 0, 0.048)), color: innerSash });
+
+    kit.glass.add(rbox(w - 2 * f + 0.04, h - 2 * f + 0.04, 0.02, 0.005), { m: at(T(0, 0, 0.024)), color: glassColor(rng), attrs: { glow } });
     if (o.panes !== false) {
-      kit.wood.add(rbox(0.038, h - 2 * f, 0.05, 0.012), { m: at(T(0, 0, 0.05)), color: frame });
-      kit.wood.add(rbox(w - 2 * f, 0.038, 0.05, 0.012), { m: at(T(0, (h - 2 * f) * 0.12, 0.05)), color: frame });
+      kit.wood.add(rbox(0.036, h - 2 * f, 0.052, 0.012), { m: at(T(0, 0, 0.054)), color: frame });
+      kit.wood.add(rbox(w - 2 * f, 0.036, 0.052, 0.012), { m: at(T(0, (h - 2 * f) * 0.12, 0.054)), color: frame });
     }
     if (o.lintel !== null) {
-      kit.wood.add(rbox(w + 0.16, 0.11, 0.09, 0.025), { m: at(T(0, h / 2 + 0.055, 0.045)), color: o.lintel ?? frame });
+      const lc = o.lintel ?? frame;
+      // 双层阶梯古典挑檐窗楣（下托线 + 上挑滴水檐帽）
+      kit.wood.add(rbox(w + 0.14, 0.082, 0.095, 0.02), { m: at(T(0, h / 2 + 0.042, 0.048)), color: lc });
+      kit.wood.add(rbox(w + 0.24, 0.052, 0.145, 0.018), { m: at(T(0, h / 2 + 0.098, 0.072)), color: lc });
     }
   } else if (type === 'arch') {
-    const g = cachedPartGeo(`arch_f_${w}_${h}`, () => {
-      const outer = archShape(w + 2 * f, h + 2 * f, 12);
-      outer.holes.push(archPath(w, h, 12, 0, f));
-      const geo = extrude(outer, fd, 0.015, 1, 1);
+    const g = cachedPartGeo(`arch_f2_${w}_${h}`, () => {
+      const outer = archShape(w + 2 * f, h + 2 * f, 14);
+      outer.holes.push(archPath(w, h, 14, 0, f));
+      const geo = extrude(outer, fd, 0.018, 1, 1);
       geo.translate(0, -h / 2 - f, fd / 2);
       return geo;
     });
     kit.wood.add(g, { m: M0, color: frame });
-    const gl = cachedPartGeo(`arch_g_${w}_${h}`, () => {
-      const geo = extrude(archShape(w + 0.03, h + 0.015, 12), 0.02, 0, 1, 1);
-      geo.translate(0, -h / 2 - 0.0075, 0.025);
+    const gl = cachedPartGeo(`arch_g2_${w}_${h}`, () => {
+      const geo = extrude(archShape(w + 0.03, h + 0.015, 14), 0.02, 0, 1, 1);
+      geo.translate(0, -h / 2 - 0.0075, 0.024);
       return geo;
     });
     kit.glass.add(gl, { m: M0, color: glassColor(rng), attrs: { glow } });
+    const spring = -h / 2 + (h - w / 2);
     if (o.panes !== false) {
-      const spring = -h / 2 + (h - w / 2);
-      kit.wood.add(rbox(0.038, h, 0.05, 0.012), { m: at(T(0, 0, 0.05)), color: frame });
-      kit.wood.add(rbox(w, 0.038, 0.05, 0.012), { m: at(T(0, spring, 0.05)), color: frame });
+      kit.wood.add(rbox(0.036, h, 0.052, 0.012), { m: at(T(0, 0, 0.052)), color: frame });
+      kit.wood.add(rbox(w, 0.036, 0.052, 0.012), { m: at(T(0, spring, 0.052)), color: frame });
       for (const s of [-1, 1]) {
-        const a = PI / 2 - s * PI / 4;
+        const a = PI / 2 - (s * PI) / 4;
         const r = w / 2;
-        kit.wood.add(rbox(0.034, r, 0.045, 0.01), {
-          m: at(T(Math.cos(a) * r * 0.5, spring + Math.sin(a) * r * 0.5, 0.05, 0, 0, -s * PI / 4)),
+        kit.wood.add(rbox(0.032, r, 0.046, 0.01), {
+          m: at(T(Math.cos(a) * r * 0.5, spring + Math.sin(a) * r * 0.5, 0.052, 0, 0, (-s * PI) / 4)),
           color: frame,
         });
       }
     }
     if (o.keystone !== null) {
-      kit.wood.add(rbox(0.13, 0.17, 0.12, 0.025), { m: at(T(0, h / 2 + f * 0.55, 0.07)), color: o.keystone ?? frame });
+      const kc = o.keystone ?? frame;
+      // 拱顶梯形楔石 + 左右起拱墩石
+      kit.wood.add(rbox(0.135, 0.18, 0.145, 0.026), { m: at(T(0, h / 2 + f * 0.6, 0.075)), color: kc });
+      for (const s of [-1, 1]) {
+        kit.wood.add(rbox(0.085, 0.07, 0.14, 0.018), { m: at(T(s * (w / 2 + f * 0.65), spring, 0.07)), color: kc });
+      }
     }
   } else {
     const r = w / 2;
@@ -390,35 +409,70 @@ export function windowPart(kit: Kit, rng: Rng, o: WinOpts): void {
     }
   }
 
-  // 窗台
+  // 双层倒角滴水窗台 + 对称雕花小托臂（Corbel Brackets）
   if (o.sill !== null && type !== 'round') {
-    kit.wood.add(rbox(w + 0.2, 0.07, 0.2, 0.025), { m: at(T(0, -h / 2 - 0.035, 0.09)), color: o.sill ?? frame });
+    const sc = o.sill ?? frame;
+    kit.wood.add(rbox(w + 0.24, 0.068, 0.22, 0.024), { m: at(T(0, -h / 2 - 0.034, 0.105)), color: sc });
+    kit.wood.add(rbox(w + 0.16, 0.038, 0.15, 0.014), { m: at(T(0, -h / 2 - 0.078, 0.072)), color: sc });
+    if (!o.box && w >= 0.45) {
+      for (const sx of [-1, 1]) {
+        kit.wood.add(rbox(0.065, 0.11, 0.125, 0.018), {
+          m: at(T(sx * Math.max(0.14, w * 0.34), -h / 2 - 0.11, 0.062)),
+          color: sc,
+        });
+      }
+    }
   }
 
-  // 百叶窗（打开状态，贴在墙上），带心形镂空
+  // 百叶窗（打开状态，贴在墙上）：带心形镂空、立体倾斜百叶栅条与锻铁铰链
   if (o.shutters && type === 'rect') {
     const sw = Math.round((w / 2 + 0.04) * 50) / 50;
     const hasHeart = o.heart !== false;
     const g = cachedPartGeo(`shutter_${sw}_${h}_${hasHeart ? 1 : 0}`, () => {
       const shape = roundRectShape(sw, h, 0.035);
       if (hasHeart) shape.holes.push(heartPath(0.1, 0, h * 0.27));
-      return extrude(shape, 0.035, 0.008, 1, 4);
+      return extrude(shape, 0.038, 0.01, 1, 4);
     });
+    const louverCol = vary(o.shutters, rng, 0.035, 0, 0);
+    const slatW = Math.max(0.08, sw - 0.09);
     for (const s of [-1, 1]) {
-      const cx = s * (w / 2 + 0.06 + sw / 2);
-      kit.wood.add(g, { m: at(T(cx, 0, 0.03)), color: o.shutters });
+      const cx = s * (w / 2 + 0.062 + sw / 2);
+      kit.wood.add(g, { m: at(T(cx, 0, 0.032)), color: o.shutters });
       for (const yy of [h / 2 - 0.13, -h / 2 + 0.13]) {
-        kit.wood.add(rbox(sw - 0.04, 0.05, 0.02, 0.008), { m: at(T(cx, yy, 0.058)), color: vary(o.shutters, rng, 0.04, 0, 0) });
+        kit.wood.add(rbox(sw - 0.035, 0.048, 0.022, 0.008), { m: at(T(cx, yy, 0.06)), color: louverCol });
       }
-      kit.metal.add(rbox(0.05, 0.03, 0.03, 0.008), { m: at(T(s * (w / 2 + 0.035), h / 2 - 0.18, 0.04)), color: P.iron });
-      kit.metal.add(rbox(0.05, 0.03, 0.03, 0.008), { m: at(T(s * (w / 2 + 0.035), -h / 2 + 0.18, 0.04)), color: P.iron });
+      // 下半扇 4 道立体斜倾百叶木条，受阳光投出精致细密横影
+      const lTop = hasHeart ? h * 0.06 : h * 0.24;
+      const lBot = -h / 2 + 0.21;
+      if (lTop > lBot + 0.08) {
+        const slats = 4;
+        for (let li = 0; li < slats; li++) {
+          const ly = lBot + ((li + 0.5) / slats) * (lTop - lBot);
+          kit.wood.add(rbox(slatW, 0.034, 0.024, 0.006), {
+            m: at(T(cx, ly, 0.056, 0.42, 0, 0)),
+            color: louverCol,
+          });
+        }
+      }
+      for (const hy of [h / 2 - 0.18, -h / 2 + 0.18]) {
+        kit.metal.add(rbox(0.065, 0.028, 0.032, 0.008), { m: at(T(s * (w / 2 + 0.042), hy, 0.044)), color: P.iron });
+        kit.metal.add(cyl(0.014, 0.014, 0.065, 6), { m: at(T(s * (w / 2 + 0.018), hy, 0.046)), color: P.iron });
+      }
     }
   }
 
-  // 花箱
+  // 雕花托架窗下花箱（带压顶边沿线与底部双木托臂）
   if (o.box && type !== 'round') {
     const by = -h / 2 - 0.2;
-    kit.wood.add(rbox(w + 0.12, 0.2, 0.2, 0.03), { m: at(T(0, by, 0.17)), color: vary(P.wood, rng, 0.04, 0.03, 0) });
+    const boxWood = vary(P.wood, rng, 0.04, 0.03, 0);
+    kit.wood.add(rbox(w + 0.12, 0.19, 0.2, 0.03), { m: at(T(0, by, 0.17)), color: boxWood });
+    kit.wood.add(rbox(w + 0.16, 0.042, 0.23, 0.015), { m: at(T(0, by + 0.09, 0.175)), color: boxWood });
+    for (const sx of [-1, 1]) {
+      kit.wood.add(rbox(0.055, 0.13, 0.16, 0.015), {
+        m: at(T(sx * Math.max(0.14, w * 0.34), by - 0.11, 0.095)),
+        color: P.woodDark,
+      });
+    }
     flowerFill(kit, rng, at, w + 0.04, 0.16, by + 0.1, 0.17, o.box);
   }
 }
@@ -517,12 +571,15 @@ export function doorPart(kit: Kit, rng: Rng, o: DoorOpts): void {
   const frame = o.frame ?? P.trimWhite;
   const w = Math.round(o.w * 50) / 50;
   const h = Math.round(o.h * 50) / 50;
-  const fg = cachedPartGeo(`door_f_${w}_${h}`, () => {
-    const geo = extrude(horseshoe(w + 0.26, h + 0.13, w, h, 14), 0.15, 0.015, 1, 1);
-    geo.translate(0, 0, 0.075);
+  const fg = cachedPartGeo(`door_f2_${w}_${h}`, () => {
+    const geo = extrude(horseshoe(w + 0.28, h + 0.14, w, h, 16), 0.16, 0.018, 1, 1);
+    geo.translate(0, 0, 0.08);
     return geo;
   });
   kit.wood.add(fg, { m: M0, color: frame });
+  // 门洞拱顶楔石与倒角青石门槛
+  kit.wood.add(rbox(0.15, 0.19, 0.19, 0.028), { m: at(T(0, h + 0.08, 0.092)), color: frame });
+  kit.stone.add(rbox(w + 0.34, 0.068, 0.24, 0.022), { m: at(T(0, 0.03, 0.095)), color: P.stoneWarm });
 
   const r = w / 2;
   const straight = h - r;
@@ -582,12 +639,23 @@ export function doorPart(kit: Kit, rng: Rng, o: DoorOpts): void {
     const top = straight + Math.sqrt(Math.max(0, r * r - x * x)) - 0.06;
     kit.wood.add(rbox(0.018, top - 0.06, 0.02, 0.005), { m: at(T(x, 0.06 + (top - 0.06) / 2, 0.088)), color: new THREE.Color(o.color).multiplyScalar(0.72) });
   }
-  // 铁艺合页
-  for (const yy of [0.42, h * 0.62]) {
-    kit.metal.add(rbox(w * 0.55, 0.045, 0.02, 0.01), { m: at(T(-r + w * 0.275, yy, 0.095)), color: P.iron });
-    kit.metal.add(cyl(0.035, 0.035, 0.02, 10), { m: at(T(-r + w * 0.55, yy, 0.095, PI / 2, 0, 0)), color: P.iron });
+  // 铁艺合页 + 下半门芯立体镶板线框 + 黄铜门把与精致门环
+  const panelTrim = new THREE.Color(o.color).multiplyScalar(0.84);
+  if (straight > 0.75) {
+    kit.wood.add(rbox(w * 0.68, 0.52, 0.024, 0.01), { m: at(T(0, 0.42, 0.086)), color: panelTrim });
+    kit.wood.add(rbox(w * 0.52, 0.38, 0.028, 0.01), { m: at(T(0, 0.42, 0.091)), color: o.color });
   }
-  kit.metal.add(sphere(0.035, 10, 8), { m: at(T(r - 0.16, 0.98, 0.11)), color: P.gold });
+  for (const yy of [0.42, h * 0.62]) {
+    kit.metal.add(rbox(w * 0.55, 0.045, 0.022, 0.01), { m: at(T(-r + w * 0.275, yy, 0.096)), color: P.iron });
+    kit.metal.add(cyl(0.035, 0.035, 0.022, 10), { m: at(T(-r + w * 0.55, yy, 0.096, PI / 2, 0, 0)), color: P.iron });
+  }
+  kit.metal.add(rbox(0.048, 0.14, 0.022, 0.008), { m: at(T(r - 0.16, 0.98, 0.094)), color: P.gold });
+  kit.metal.add(sphere(0.036, 10, 8), { m: at(T(r - 0.16, 0.98, 0.118)), color: P.gold });
+  if (!o.porthole) {
+    const knockerRing = cachedPartGeo('door_knocker_ring', () => new THREE.TorusGeometry(0.052, 0.012, 6, 14));
+    kit.metal.add(sphere(0.026, 8, 6), { m: at(T(0, Math.min(1.26, h * 0.64), 0.098)), color: P.gold });
+    kit.metal.add(knockerRing, { m: at(T(0, Math.min(1.26, h * 0.64) - 0.045, 0.104)), color: P.gold });
+  }
   if (o.porthole) {
     const pr = 0.12;
     const rg = cachedPartGeo(`door_ph_r_${straight.toFixed(2)}`, () => {
@@ -670,7 +738,9 @@ export function stoneChimney(
   } else {
     course(y0, y1, w, d, x, z);
   }
-  kit.stone.add(rbox(w + 0.18, 0.13, d + 0.18, 0.04), { m: T(x, y1 + 0.06, z), color: '#c9bfae' });
+  // 双层阶梯外挑石砌烟囱压顶檐口
+  kit.stone.add(rbox(w + 0.11, 0.075, d + 0.11, 0.026), { m: T(x, y1 + 0.035, z), color: '#bcb2a2' });
+  kit.stone.add(rbox(w + 0.22, 0.11, d + 0.22, 0.038), { m: T(x, y1 + 0.115, z), color: '#cfc5b4' });
   const pots = w > 0.7 ? 2 : 1;
   for (let i = 0; i < pots; i++) {
     const px = x + (pots === 1 ? 0 : (i - 0.5) * w * 0.45);
@@ -682,17 +752,17 @@ export function stoneChimney(
           [0.12, 0.05],
           [0.1, 0.07],
           [0.1, 0.26],
-          [0.125, 0.3],
-          [0.12, 0.34],
-          [0.085, 0.34],
+          [0.132, 0.3],
+          [0.126, 0.35],
+          [0.085, 0.35],
           [0.085, 0.1],
           [0.0, 0.1],
         ],
         16,
       ),
-      { m: T(px, y1 + 0.12, z), color: vary(P.terracottaPot, rng, 0.05, 0.05, 0.01) },
+      { m: T(px, y1 + 0.17, z), color: vary(P.terracottaPot, rng, 0.05, 0.05, 0.01) },
     );
-    kit.smoke.push(new THREE.Vector3(px, y1 + 0.5, z));
+    kit.smoke.push(new THREE.Vector3(px, y1 + 0.55, z));
   }
 }
 

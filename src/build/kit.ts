@@ -6,8 +6,8 @@ import { M } from '../render/materials';
 // 建筑工具包：按材质分桶收集零件，最后合并成少量网格；屋瓦用实例化渲染。
 // ---------------------------------------------------------------------------
 
-/** tileLite：与 tile 同形，圆角分段少（房块屋顶上成千上万片用它） */
-export type ShingleKind = 'scale' | 'tile' | 'tileLite';
+/** tileLite / scaleLite：房块屋顶大规模实例化专用轻量倒角瓦（方弧陶瓦 vs 鱼鳞圆尾石板瓦） */
+export type ShingleKind = 'scale' | 'scaleLite' | 'tile' | 'tileLite';
 
 export interface NightLight {
   pos: THREE.Vector3;
@@ -23,9 +23,9 @@ export function shingleGeometry(kind: ShingleKind): THREE.BufferGeometry {
   const cached = shingleCache.get(kind);
   if (cached) return cached;
   const s = new THREE.Shape();
-  if (kind === 'scale') {
-    const w = 0.3;
-    const h = 0.34;
+  if (kind === 'scale' || kind === 'scaleLite') {
+    const w = kind === 'scaleLite' ? 0.316 : 0.3;
+    const h = kind === 'scaleLite' ? 0.36 : 0.34;
     const r = w / 2;
     s.moveTo(-r, 0);
     s.lineTo(-r, -(h - r));
@@ -34,17 +34,21 @@ export function shingleGeometry(kind: ShingleKind): THREE.BufferGeometry {
     s.lineTo(-r, 0);
   } else {
     const w = 0.32;
-    const h = 0.36;
-    const r = 0.09;
+    const h = 0.365;
+    const r = 0.095;
     s.moveTo(-w / 2, 0);
     s.lineTo(-w / 2, -h + r);
-    s.quadraticCurveTo(-w / 2, -h, -w / 2 + r, -h);
-    s.lineTo(w / 2 - r, -h);
-    s.quadraticCurveTo(w / 2, -h, w / 2, -h + r);
+    s.quadraticCurveTo(-w / 2, -h - 0.012, 0, -h - 0.014);
+    s.quadraticCurveTo(w / 2, -h - 0.012, w / 2, -h + r);
     s.lineTo(w / 2, 0);
     s.lineTo(-w / 2, 0);
   }
-  const g = kind === 'tileLite' ? extrude(s, 0.028, 0.012, 1, 3) : extrude(s, 0.028, 0.012, 2, 10);
+  const g =
+    kind === 'tileLite'
+      ? extrude(s, 0.032, 0.014, 1, 4)
+      : kind === 'scaleLite'
+        ? extrude(s, 0.028, 0.012, 1, 5)
+        : extrude(s, 0.032, 0.014, 2, 10);
   g.translate(0, 0, 0.026);
   const b = new GeoBuilder();
   b.add(g, { color: '#ffffff' });
@@ -55,8 +59,9 @@ export function shingleGeometry(kind: ShingleKind): THREE.BufferGeometry {
 
 export const SHINGLE_SIZE: Record<ShingleKind, { w: number; h: number; step: number }> = {
   scale: { w: 0.3, h: 0.34, step: 0.19 },
-  tile: { w: 0.32, h: 0.36, step: 0.21 },
-  tileLite: { w: 0.32, h: 0.36, step: 0.21 },
+  scaleLite: { w: 0.316, h: 0.36, step: 0.21 },
+  tile: { w: 0.32, h: 0.365, step: 0.21 },
+  tileLite: { w: 0.32, h: 0.365, step: 0.21 },
 };
 
 export class Kit {
@@ -117,6 +122,7 @@ export class Kit {
       mesh.receiveShadow = true;
       mesh.frustumCulled = false;
       mesh.name = `${name}-shingles-${kind}`;
+      mesh.userData.sharedGeo = true;
       g.add(mesh);
     }
     for (const e of this.extras) g.add(e);
