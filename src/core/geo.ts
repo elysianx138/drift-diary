@@ -612,8 +612,8 @@ export function taperTube(
       normals.push(tan.x, tan.y, tan.z);
       const ring = end === 0 ? 0 : lengthSeg * (radialSeg + 1);
       for (let j = 0; j < radialSeg; j++) {
-        if (end === 0) indices.push(centerIdx, ring + j + 1, ring + j);
-        else indices.push(centerIdx, ring + j, ring + j + 1);
+        if (end === 0) indices.push(centerIdx, ring + j, ring + j + 1);
+        else indices.push(centerIdx, ring + j + 1, ring + j);
       }
     }
   }

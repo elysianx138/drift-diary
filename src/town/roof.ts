@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { cyl, rbox, sphere, vary } from '../core/geo';
+import { cyl, lathe, rbox, vary } from '../core/geo';
 import { Rng } from '../core/rng';
 import { P } from '../core/palette';
-import { Kit, SHINGLE_SIZE } from '../build/kit';
+import { Kit, SHINGLE_SIZE, type ShingleKind } from '../build/kit';
 import { windowPart } from '../build/parts';
 import { inCell, type Cell, type Grid } from './grid';
 import { Acc } from './acc';
@@ -19,15 +19,65 @@ export type SideTag = 'in' | 'eave' | 'gable' | 'wall';
 export const PITCH = THREE.MathUtils.degToRad(50);
 export const SLOPE = Math.tan(PITCH);
 const COS_P = Math.cos(PITCH);
-const SIN_P = Math.sin(PITCH);
 /** 屋面最多升多高（大块房子中间是一小片平顶） */
 export const D_MAX = 1.75;
-const OVER: Record<SideTag, number> = { in: 0, eave: 0.38, gable: 0.3, wall: 0 };
+const OVER: Record<SideTag, number> = { in: 0, eave: 0.4, gable: 0.32, wall: 0 };
 const EXT = 0.7;
 export const ROOF_TH = 0.1;
 const RES = 0.12;
 const SLAB = '#8a6248';
 const TILE = SHINGLE_SIZE.tileLite;
+
+const BELL_K = 1.45;
+const BELL_AMP = 0.24;
+const BELL_REF = Math.exp(-OVER.eave * BELL_K);
+
+/**
+ * 微凹飞檐弧线（Bell-Cast Swept Roof Profile）：
+ * 在墙顶线 d = 0 处严格为 0（与墙身严丝合缝），向出檐端 d = -OVER.eave 自然微翘外撇，
+ * 向上往屋脊方向平滑过渡至 50° 饱满斜顶，彻底告别呆板的纯直线三角折板。
+ */
+export function roofRise(d: number): number {
+  const v = d + OVER.eave;
+  if (v < 0) return SLOPE * d + BELL_AMP * (1 - BELL_REF - BELL_K * v);
+  return SLOPE * d + BELL_AMP * (Math.exp(-v * BELL_K) - BELL_REF);
+}
+
+/** 屋面在水平距离 d 处的局部切线坡度 dy/dd */
+export function roofSlopeAt(d: number): number {
+  const u = Math.max(0, d + OVER.eave);
+  return SLOPE - BELL_AMP * BELL_K * Math.exp(-u * BELL_K);
+}
+
+const _tmpHsl = { h: 0, s: 0, l: 0 };
+/** 按屋顶色相自动匹配瓦型：青蓝/石板灰/松石绿采用童话鱼鳞圆尾瓦，赤陶/珊瑚暖橘采用微拱陶土瓦 */
+export function shingleKindForColor(colorHex: string): ShingleKind {
+  new THREE.Color(colorHex).getHSL(_tmpHsl);
+  return _tmpHsl.h >= 0.36 && _tmpHsl.h <= 0.74 ? 'scaleLite' : 'tileLite';
+}
+
+let gableFinialGeo: THREE.BufferGeometry | null = null;
+function getGableFinialGeo(): THREE.BufferGeometry {
+  if (!gableFinialGeo) {
+    gableFinialGeo = lathe(
+      [
+        [0.0, 0.0],
+        [0.085, 0.0],
+        [0.09, 0.04],
+        [0.06, 0.07],
+        [0.072, 0.13],
+        [0.045, 0.18],
+        [0.068, 0.24],
+        [0.052, 0.29],
+        [0.022, 0.36],
+        [0.004, 0.42],
+      ],
+      12,
+    );
+    gableFinialGeo.deleteAttribute('uv');
+  }
+  return gableFinialGeo;
+}
 
 export interface RoofCell {
   v: number;
@@ -308,7 +358,7 @@ export class RoofField {
   }
 
   height(k: number, x: number, z: number, inside: boolean): number {
-    return this.spec.y + SLOPE * this.d(k, x, z, inside);
+    return this.spec.y + roofRise(this.d(k, x, z, inside));
   }
 
   /** 哪一格的屋顶盖着这一点：返回 k*2 + (在格子里 ? 1 : 0)，没有则 -1 */
@@ -564,7 +614,13 @@ export function buildRoof(kit: Kit, rng: Rng, grid: Grid, spec: RoofSpec, tagOf:
   // 每格自己的瓦色：低处几排略深，脊瓦再深一点；屋面板朝上的一面用暗瓦色（偶尔露出来也不突兀）
   const pal = f.geos.map((g) => {
     const base = new THREE.Color(g.rc.roof);
-    return { base, dark: base.clone().multiplyScalar(0.82), ridge: base.clone().multiplyScalar(0.78), slab: base.clone().multiplyScalar(0.6) };
+    return {
+      base,
+      dark: base.clone().multiplyScalar(0.84),
+      ridge: base.clone().multiplyScalar(0.76),
+      slab: base.clone().multiplyScalar(0.58),
+      kind: shingleKindForColor(g.rc.roof),
+    };
   });
   const palAt = (x: number, z: number) => {
     const o = f.owner(x, z, 0.13);
@@ -617,12 +673,40 @@ export function buildRoof(kit: Kit, rng: Rng, grid: Grid, spec: RoofSpec, tagOf:
           }
         }
       }
-      // 屋檐与山墙的板边
+      // 屋檐与山墙的板边 + 檐口封檐压条与外露雕花木椽头（Rafter Tails）
       const side = g.extSide[e];
       if (side >= 0 && (g.rc.tags[side] === 'eave' || g.rc.tags[side] === 'gable')) {
         const nrm = new THREE.Vector3(cell.nx[side], 0, cell.nz[side]);
         const edge = pts[S];
         for (let s = 0; s < S; s++) under.quad(edge[s], edge[s + 1], lo(edge[s + 1]), lo(edge[s]), nrm);
+
+        if (g.rc.tags[side] === 'eave') {
+          const eStart = edge[0];
+          const eEnd = edge[S];
+          const eLen = Math.hypot(eEnd.x - eStart.x, eEnd.z - eStart.z);
+          if (eLen > 0.25) {
+            // 严格右手正交基（_X = _up × _N，det = +1），确保合并网格在 FrontSide 下正面朝外不被背面剔除
+            _N.copy(nrm).normalize();
+            _X.crossVectors(_up, _N).normalize();
+            // 1. 倒角封檐木压条（顺着檐口边缘拉出一道精致捕光亮线）
+            const midE = eStart.clone().add(eEnd).multiplyScalar(0.5);
+            _b.makeBasis(_X, _up, _N).setPosition(midE.x + nrm.x * 0.018, midE.y - ROOF_TH * 0.52, midE.z + nrm.z * 0.018);
+            kit.wood.add(rbox(eLen + 0.02, 0.085, 0.045, 0.016), { m: _b.clone(), color: P.trimWhite });
+
+            // 2. 檐下等距排列的外露斜切雕花木椽头（投出细腻的微缩檐下齿影）
+            const rafters = Math.max(2, Math.round(eLen / 0.46));
+            const rafterPitch = Math.atan(roofSlopeAt(-OVER.eave * 0.5));
+            const rRot = new THREE.Matrix4().makeRotationX(rafterPitch * 0.82);
+            for (let rf = 0; rf <= rafters; rf++) {
+              const rt = 0.06 + (rf / rafters) * 0.88;
+              const rx = eStart.x + (eEnd.x - eStart.x) * rt - nrm.x * (OVER.eave * 0.46);
+              const rz = eStart.z + (eEnd.z - eStart.z) * rt - nrm.z * (OVER.eave * 0.46);
+              const ry = f.height(k, rx, rz, false) + roofBias - ROOF_TH - 0.028;
+              _b.makeBasis(_X, _up, _N).setPosition(rx, ry, rz).multiply(rRot);
+              kit.wood.add(rbox(0.065, 0.075, OVER.eave * 0.88, 0.016), { m: _b.clone(), color: '#845d3f' });
+            }
+          }
+        }
       }
     }
     if (top.count) kit.roof.add(top.build(), { color: pal[k].slab });
@@ -635,9 +719,9 @@ export function buildRoof(kit: Kit, rng: Rng, grid: Grid, spec: RoofSpec, tagOf:
   // ---------------- 瓦片：沿等高线一排排铺 ----------------
   const dS = TILE.step * COS_P;
   const dH = TILE.h * COS_P;
-  const rows = Math.ceil((D_MAX + 0.36) / dS);
+  const rows = Math.ceil((D_MAX + 0.38) / dS);
   for (let row = 0; row < rows; row++) {
-    const sb = -0.36 + row * dS;
+    const sb = -0.38 + row * dS;
     for (const line of isolines(r, sb)) {
       let acc = (row % 2) * TILE.w * 0.5 + 0.06;
       let along = 0;
@@ -668,23 +752,26 @@ export function buildRoof(kit: Kit, rng: Rng, grid: Grid, spec: RoofSpec, tagOf:
           const tx = px + gx * (sTop - sb);
           const tz = pz + gz * (sTop - sb);
           if (spec.exclude?.(tx, tz)) continue;
+          const locSlope = roofSlopeAt(sTop);
+          const cosL = 1 / Math.hypot(1, locSlope);
+          const sinL = locSlope * cosL;
           _X.set(-gz, 0, gx);
-          _V.set(gx * COS_P, SIN_P, gz * COS_P);
+          _V.set(gx * cosL, sinL, gz * cosL);
           _N.crossVectors(_X, _V);
           _b.makeBasis(_X, _V, _N);
-          // 瓦片沿法向清晰抬离屋顶底板 1.5cm + 建筑微偏置，远近镜头绝不透底蹦迪！
-          const tileLift = 0.015;
+          // 瓦片沿局部曲面法向清晰抬离底板 1.6cm，贴合微凹飞檐弧面
+          const tileLift = 0.016;
           _m.makeTranslation(
             tx + _N.x * tileLift,
-            Y + roofBias + SLOPE * sTop + _N.y * tileLift + row * 0.0012,
+            Y + roofBias + roofRise(sTop) + _N.y * tileLift + row * 0.0012,
             tz + _N.z * tileLift,
           );
-          _m.multiply(_b).multiply(_kick).multiply(_rz.makeRotationZ(rng.jitter(0.035)));
+          _m.multiply(_b).multiply(_kick).multiply(_rz.makeRotationZ(rng.jitter(0.024)));
           const pc = pal[o >> 1];
-          const c = vary(pc.base, rng, 0.055, 0.05, 0.012);
-          c.lerp(pc.dark, (1 - row / rows) * 0.25);
-          if (rng.chance(0.05)) c.multiplyScalar(rng.chance(0.5) ? 1.12 : 0.88);
-          kit.addShingle('tileLite', _m, c);
+          const c = vary(pc.base, rng, 0.042, 0.038, 0.009);
+          c.lerp(pc.dark, (1 - row / rows) * 0.22);
+          if (rng.chance(0.04)) c.multiplyScalar(rng.chance(0.5) ? 1.08 : 0.91);
+          kit.addShingle(pc.kind, _m, c);
         }
         along += segLen;
       }
@@ -698,7 +785,7 @@ export function buildRoof(kit: Kit, rng: Rng, grid: Grid, spec: RoofSpec, tagOf:
     if (s1 < 0 || s2 < 0 || s1 === s2) return;
     const d1 = r.d[i0];
     const d2 = r.d[i1];
-    if (d1 < -0.4 || d2 < -0.4 || d1 >= D_MAX - 1e-3 || d2 >= D_MAX - 1e-3) return;
+    if (d1 < -0.42 || d2 < -0.42 || d1 >= D_MAX - 1e-3 || d2 >= D_MAX - 1e-3) return;
     const x1 = r.x0 + (i0 % r.nx) * RES;
     const z1 = r.z0 + Math.floor(i0 / r.nx) * RES;
     const x2 = r.x0 + (i1 % r.nx) * RES;
@@ -716,10 +803,10 @@ export function buildRoof(kit: Kit, rng: Rng, grid: Grid, spec: RoofSpec, tagOf:
     const cl = Math.hypot(cx, cz) || 1;
     cx /= cl;
     cz /= cl;
-    const rise = SLOPE * (g1x * cx + g1z * cz);
+    const rise = roofSlopeAt(dc) * (g1x * cx + g1z * cz);
     _dir.set(cx, rise, cz).normalize();
     _q.setFromUnitVectors(_up, _dir);
-    _m.compose(new THREE.Vector3(mx, Y + roofBias + SLOPE * dc + 0.06, mz), _q, new THREE.Vector3(1, 1, 1));
+    _m.compose(new THREE.Vector3(mx, Y + roofBias + roofRise(dc) + 0.058, mz), _q, new THREE.Vector3(1, 1, 1));
     for (let k = 0; k < 16; k++) caps.mats.push(_m.elements[k]);
     const c = vary(palAt(mx, mz).ridge, rng, 0.03, 0.03, 0.006);
     caps.cols.push(c.r, c.g, c.b);
@@ -751,8 +838,8 @@ export function buildRoof(kit: Kit, rng: Rng, grid: Grid, spec: RoofSpec, tagOf:
         const z0 = cell.cz[i] + (cell.cz[j] - cell.cz[i]) * t0;
         const x1 = cell.cx[i] + (cell.cx[j] - cell.cx[i]) * t1;
         const z1 = cell.cz[i] + (cell.cz[j] - cell.cz[i]) * t1;
-        const h0 = f.height(k, x0, z0, true) - ROOF_TH - 0.01;
-        const h1 = f.height(k, x1, z1, true) - ROOF_TH - 0.01;
+        const h0 = f.height(k, x0, z0, true) + roofBias - ROOF_TH + 0.015;
+        const h1 = f.height(k, x1, z1, true) + roofBias - ROOF_TH + 0.015;
         if (s === SAMP / 2) hMid = h0;
         acc.quad(new THREE.Vector3(x0, Y - 0.03, z0), new THREE.Vector3(x1, Y - 0.03, z1), new THREE.Vector3(x1, h1, z1), new THREE.Vector3(x0, h0, z0), nrm);
       }
@@ -771,12 +858,12 @@ export function buildRoof(kit: Kit, rng: Rng, grid: Grid, spec: RoofSpec, tagOf:
       const bx = g.ext[((e + 1) % m) * 2];
       const bz = g.ext[((e + 1) % m) * 2 + 1];
       const pts: THREE.Vector3[] = [];
-      const BS = 8;
+      const BS = 12;
       for (let s = 0; s <= BS; s++) {
         const t = s / BS;
         const x = ax + (bx - ax) * t;
         const z = az + (bz - az) * t;
-        const h = f.height(k, x - nrm.x * 0.03, z - nrm.z * 0.03, false);
+        const h = f.height(k, x - nrm.x * 0.03, z - nrm.z * 0.03, false) + roofBias;
         pts.push(new THREE.Vector3(x + nrm.x * 0.035, h - ROOF_TH * 0.5 + 0.02, z + nrm.z * 0.035));
       }
       let peak = pts[0];
@@ -794,17 +881,29 @@ export function buildRoof(kit: Kit, rng: Rng, grid: Grid, spec: RoofSpec, tagOf:
           _V.crossVectors(_N, _X);
         }
         _b.makeBasis(_X, _V, _N).setPosition((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
-        kit.wood.add(rbox(len + 0.03, 0.26, 0.07, 0.02), { m: _b.clone(), color: P.trimWhite });
-        // 花边：一串挂在博风板下的小圆片
+        // 双层阶梯倒角博风板：12 段加密顺滑贴合飞檐曲线 + 纤巧外挑压顶木线脚
+        kit.wood.add(rbox(len + 0.024, 0.23, 0.072, 0.02), { m: _b.clone(), color: P.trimWhite });
+        const capPos = a.clone().lerp(b, 0.5).addScaledVector(_V, 0.11).addScaledVector(_N, 0.015);
+        _b.setPosition(capPos.x, capPos.y, capPos.z);
+        kit.wood.add(rbox(len + 0.028, 0.048, 0.096, 0.014), { m: _b.clone(), color: P.trimWhite });
+        // 半嵌入博风板底缘的精致扇贝圆弧花边（右手正交基：_q 将 +Y 对齐 nrm，无反射翻转）
         const laces = Math.max(1, Math.round(len / 0.2));
         for (let l = 0; l < laces; l++) {
           const t = (l + 0.5) / laces;
-          const p = a.clone().lerp(b, t).addScaledVector(_V, -0.15);
+          const p = a.clone().lerp(b, t).addScaledVector(_V, -0.112);
           _q.setFromUnitVectors(_up, nrm);
-          kit.wood.add(cyl(0.065, 0.065, 0.045, 12), { m: new THREE.Matrix4().compose(p, _q, new THREE.Vector3(1, 1, 1)), color: P.trimWhite });
+          kit.wood.add(cyl(0.052, 0.052, 0.046, 12), { m: new THREE.Matrix4().compose(p, _q, new THREE.Vector3(1, 1, 1)), color: P.trimWhite });
         }
       }
-      kit.roof.add(sphere(0.13, 12, 10), { m: new THREE.Matrix4().makeTranslation(peak.x, peak.y + 0.14, peak.z), color: pal[k].ridge });
+      // 山墙顶点：车削木雕宝顶尖饰 + 悬垂梁托（取代生硬圆球）
+      kit.wood.add(rbox(0.12, 0.34, 0.09, 0.02), {
+        m: new THREE.Matrix4().makeRotationY(Math.atan2(nrm.x, nrm.z)).setPosition(peak.x, peak.y - 0.12, peak.z),
+        color: P.trimWhite,
+      });
+      kit.wood.add(getGableFinialGeo(), {
+        m: new THREE.Matrix4().makeTranslation(peak.x, peak.y + 0.03, peak.z),
+        color: P.trimWhite,
+      });
     }
   });
 

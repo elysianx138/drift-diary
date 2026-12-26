@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GeoBuilder, cyl, lite, stoneBox, taperTube, T, vary } from '../core/geo';
+import { GeoBuilder, lathe, lite, stoneBox, taperTube, T, vary } from '../core/geo';
 import { Rng } from '../core/rng';
 import { tr } from '../core/i18n';
 import { P } from '../core/palette';
@@ -146,8 +146,25 @@ export interface Built {
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
-/** 脊瓦：一小段沿 +Y 的圆筒，沿屋脊一个挨一个排 */
-const CAP_GEO = new GeoBuilder().add(cyl(0.1, 0.1, 0.18, 10), { color: '#ffffff' }).build();
+/** 精雕叠瓦凸缘筒脊瓦：带首尾凸起止水箍环与微拱筒身，全局单网格实例化渲染 */
+const CAP_GEO = new GeoBuilder()
+  .add(
+    lathe(
+      [
+        [0.0, -0.095],
+        [0.098, -0.095],
+        [0.104, -0.06],
+        [0.102, 0.045],
+        [0.118, 0.062],
+        [0.118, 0.092],
+        [0.096, 0.102],
+        [0.0, 0.102],
+      ],
+      12,
+    ),
+    { color: '#ffffff' },
+  )
+  .build();
 
 /**
  * 墙上的木条（腰线、转角柱）：单位圆角块按尺寸缩放。
@@ -303,17 +320,37 @@ function plinthEdge(kit: Kit, core: Acc, rng: Rng, ctx: TownCtx, ax: number, az:
       });
     }
   }
+  // 石基顶部一整道连续倒角压顶台口石（Water-Table Drip Ledge），消除灰泥墙直插乱石的生硬接缝
+  const capMidX = (ax + bx) * 0.5 + nrm.x * 0.052;
+  const capMidZ = (az + bz) * 0.5 + nrm.z * 0.052;
+  kit.stone.add(stoneBox(1, 0.22), {
+    m: T(capMidX, y0 - 0.015, capMidZ, 0, rotY, 0, L + 0.08, 0.085, 0.22),
+    color: '#c9c0b1',
+  });
   buildWaterStilts(kit, ax, az, bx, bz, nrm, y0, gmin);
 }
 
 function placeWindow(kit: Kit, rng: Rng, x: number, z: number, base: number, rotY: number, room: number, k: number, col: BlockColor): void {
   const glow = rng.chance(0.7) ? rng.range(0.55, 1) : 0;
   const r = rng.next();
-  if (k > 0 && r < 0.2 && room > 0.95) {
-    windowPart(kit, rng, { x, y: base + 1.3, z, rotY, w: 0.6, h: 0.92, type: 'arch', glow, frame: P.trimWhite, keystone: col.trim });
+  if ((k > 0 && r < 0.28 && room > 0.92) || (k === 0 && col.residential && r < 0.2 && room > 1.15)) {
+    const box = k === 0 && rng.chance(0.55) ? rng.pick(BOX_FLOWERS) : null;
+    windowPart(kit, rng, {
+      x,
+      y: base + (k === 0 ? 1.32 : 1.3),
+      z,
+      rotY,
+      w: k === 0 ? 0.68 : 0.62,
+      h: k === 0 ? 1.02 : 0.94,
+      type: 'arch',
+      glow,
+      frame: P.trimWhite,
+      keystone: col.trim,
+      box,
+    });
     return;
   }
-  if (k > 0 && r < 0.3) {
+  if (k > 0 && r < 0.36) {
     windowPart(kit, rng, { x, y: base + 1.4, z, rotY, w: 0.56, h: 0.56, type: 'round', glow, frame: P.trimWhite });
     return;
   }
@@ -321,7 +358,7 @@ function placeWindow(kit: Kit, rng: Rng, x: number, z: number, base: number, rot
   const w = Math.round(Math.min(0.9, room * 0.42) / 0.05) * 0.05;
   const h = k === 0 ? 1.1 : 1.0;
   const shutters = room >= 2 * w + 0.35 && rng.chance(0.75) ? col.shutter : null;
-  const box = rng.chance(k === 0 ? 0.6 : 0.3) ? rng.pick(BOX_FLOWERS) : null;
+  const box = rng.chance(k === 0 ? 0.62 : 0.32) ? rng.pick(BOX_FLOWERS) : null;
   windowPart(kit, rng, { x, y: base + (k === 0 ? 1.3 : 1.28), z, rotY, w, h, shutters, box, glow, lintel: col.trim });
 }
 
@@ -622,12 +659,30 @@ function build(ctx: TownCtx, cells: number[], y0: number, name: string): Built {
           continue;
         }
         wallAcc(col.wall).quad(V(ax, base - (k === 0 ? 0.03 : 0), az), V(bx, base - (k === 0 ? 0.03 : 0), bz), V(bx, base + FH, bz), V(ax, base + FH, az), nrm);
-        const yt = k === 0 ? base + 0.05 : base;
-        bar(kit, V(ax, yt, az), V(bx, yt, bz), nrm, col.trim, k === 0 ? 0.09 : 0.12, 0.03);
-        // 这一层两面墙都露在外面的拐角：一根转角柱
+        const yt = k === 0 ? base + 0.055 : base;
+        bar(kit, V(ax, yt, az), V(bx, yt, bz), nrm, col.trim, k === 0 ? 0.095 : 0.125, 0.036);
+        if (k > 0) {
+          // 层间双阶挑檐腰线（Belt Cornice Drip Ledge），在上下楼层间拉出清晰利落的水平阴影线
+          bar(kit, V(ax, base + 0.068, az), V(bx, base + 0.068, bz), nrm, P.trimWhite, 0.056, 0.066);
+        }
+        if (k === f - 1 && !isTower) {
+          // 顶层屋檐下压顶额枋托线（Eave Frieze Molding），承托外露木椽头
+          bar(kit, V(ax, base + FH - 0.065, az), V(bx, base + FH - 0.065, bz), nrm, col.trim, 0.105, 0.038);
+        }
+        // 这一层两面墙都露在外面的拐角：带柱础/柱头与长短交错隅石（Corner Quoins）的立体转角柱
         if (fPrev <= k) {
           const bis = V(cell.nx[ip] + nrm.x, 0, cell.nz[ip] + nrm.z).normalize();
-          bar(kit, V(ax, base - (k === 0 ? 0.03 : 0), az), V(ax, base + FH, az), bis, col.trim, 0.14, 0.09);
+          bar(kit, V(ax, base - (k === 0 ? 0.03 : 0), az), V(ax, base + FH, az), bis, col.trim, 0.145, 0.095);
+          const bisRot = Math.atan2(bis.x, bis.z);
+          const quoinCol = col.trim === P.trimWhite ? '#ede4d5' : P.stoneWarm;
+          for (let qi = 0; qi < 4; qi++) {
+            const qy = base + 0.24 + qi * 0.58;
+            const qw = qi % 2 === 0 ? 0.23 : 0.18;
+            kit.stone.add(stoneBox(1, 0.22), {
+              m: T(ax + bis.x * 0.052, qy, az + bis.z * 0.052, 0, bisRot, 0, qw, 0.22, 0.19),
+              color: quoinCol,
+            });
+          }
         }
         // 邻居矮一截时，它的屋顶就靠在这一层墙上：不开窗
         if (fw > 0 && k === fw) continue;
