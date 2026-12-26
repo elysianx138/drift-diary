@@ -417,7 +417,7 @@ export class BlockSystem {
       this.recoloring = true;
       try {
         const c = t.grid.cell(op.v);
-        const cellRect: Rect = { x0: c.x0 - 1.25, z0: c.z0 - 1.25, x1: c.x1 + 1.25, z1: c.z1 + 1.25 };
+        const cellRect: Rect = { x0: c.x0 - 1.5, z0: c.z0 - 1.5, x1: c.x1 + 1.5, z1: c.z1 + 1.5 };
         this.h.ground.recolor([cellRect, ...oldRects, ...this.rectsNear(op.v)]);
       } finally {
         this.recoloring = false;
@@ -436,12 +436,16 @@ export class BlockSystem {
     const t = this.town;
     const h = t.houseAt(v);
     const c = t.grid.cell(v);
-    const own: Rect = { x0: c.x0 - 1.25, z0: c.z0 - 1.25, x1: c.x1 + 1.25, z1: c.z1 + 1.25 };
+    const own: Rect = { x0: c.x0 - 1.5, z0: c.z0 - 1.5, x1: c.x1 + 1.5, z1: c.z1 + 1.5 };
     if (!h) return [own];
+    const out: Rect[] = [own];
     const s = h.built.stoop;
-    if (!s) return [own];
-    const sr: Rect = { x0: s.x - 2.6, z0: s.z - 2.6, x1: s.x + 2.6, z1: s.z + 2.6 };
-    return [own, sr];
+    if (s) out.push({ x0: s.x - 2.6, z0: s.z - 2.6, x1: s.x + 2.6, z1: s.z + 2.6 });
+    for (const [px, pz, pr] of h.built.props) {
+      const pad = pr + 1.5;
+      out.push({ x0: px - pad, z0: pz - pad, x1: px + pad, z1: pz + pad });
+    }
+    return out;
   }
 
   /**
@@ -699,7 +703,7 @@ export class BlockSystem {
     for (const hs of added) this.mount(hs, 'none', hs.cells[0], 0);
     this.recoloring = true;
     try {
-      this.h.ground.recolor(added.map((hs) => t.houseRect(hs, 1.2)));
+      this.h.ground.recolor(added.map((hs) => t.houseRect(hs, 1.5)));
     } finally {
       this.recoloring = false;
     }

@@ -20,8 +20,8 @@ export interface TownHouse {
   cells: number[];
   y0: number;
   built: Built;
-  /** 生成门、踏脚石时看过的别的格子，和当时它们有没有房子：变了就要重建 */
-  env: Map<number, boolean>;
+  /** 生成门、踏脚石与跨街魔法时看过的别的格子及其层数：层数变了就要重建，保证几何严格只是 stacks 的函数 */
+  env: Map<number, number>;
   /** 零边距外接矩形（加速 covers / trodden / houseRect） */
   rect?: Rect;
 }
@@ -29,7 +29,7 @@ export interface TownHouse {
 interface Cached {
   cells: number[];
   built: Built;
-  env: Map<number, boolean>;
+  env: Map<number, number>;
 }
 
 export interface Placed {
@@ -186,7 +186,7 @@ export class Town {
       if (this.floors(w)) covered = true;
     }
     if (covered) return false;
-    if (heightAt(x, z) < 0.42) return false;
+    if (this.ctx.ground(x, z) < 0.42) return false;
     for (const e of this.entities()) {
       if (!e.attached || e.lifted || !e.pond) continue;
       if (ellipseDistance(e.pond, x, z) < 0.35) return false;
@@ -248,7 +248,7 @@ export class Town {
   /** 一栋的一楼地板高度：占地内最高的地面 + 石基 */
   floorY(cells: number[]): number {
     let y = -Infinity;
-    for (const v of cells) for (const [x, z] of this.cellSamples(this.grid.cell(v), v)) y = Math.max(y, heightAt(x, z));
+    for (const v of cells) for (const [x, z] of this.cellSamples(this.grid.cell(v), v)) y = Math.max(y, this.ctx.ground(x, z));
     return y + PLINTH;
   }
 
@@ -300,7 +300,7 @@ export class Town {
     const around = new Set<string>();
     for (const h of this.houses.values()) {
       if (near.has(h.key)) continue;
-      for (const v of tset) if (h.env.has(v) && h.env.get(v) !== this.floors(v) > 0) around.add(h.key);
+      for (const v of tset) if (h.env.has(v) && h.env.get(v) !== this.floors(v)) around.add(h.key);
     }
     const comps = new Map<string, number[]>();
     for (const v of zone) {
@@ -347,9 +347,9 @@ export class Town {
     return { added, removed };
   }
 
-  /** 生成这一栋时看过的格子，现在还是同样的有 / 没有房子 */
-  private envOk(env: Map<number, boolean>): boolean {
-    for (const [w, occ] of env) if (this.floors(w) > 0 !== occ) return false;
+  /** 生成这一栋时看过的格子，现在还是同样的层数 */
+  private envOk(env: Map<number, number>): boolean {
+    for (const [w, fl] of env) if (this.floors(w) !== fl) return false;
     return true;
   }
 
@@ -415,23 +415,23 @@ export class Town {
   trodden(x: number, z: number): number {
     if (!this.stacks.size) return Infinity;
     const b = this.bounds;
-    if (x < b.x0 - 1.3 || x > b.x1 + 1.3 || z < b.z0 - 1.3 || z > b.z1 + 1.3) return Infinity;
+    if (x < b.x0 - 1.55 || x > b.x1 + 1.55 || z < b.z0 - 1.55 || z > b.z1 + 1.55) return Infinity;
     let best = Infinity;
     for (const h of this.houses.values()) {
       const hr = h.rect ?? (h.rect = this.rectOf(h.cells, h.built, 0));
-      if (x < hr.x0 - 1.3 || x > hr.x1 + 1.3 || z < hr.z0 - 1.3 || z < hr.z0 - 1.3 || z > hr.z1 + 1.3) continue;
+      if (x < hr.x0 - 1.55 || x > hr.x1 + 1.55 || z < hr.z0 - 1.55 || z > hr.z1 + 1.55) continue;
       for (const v of h.cells) {
         const c = this.grid.cell(v);
-        if (x < c.x0 - 1 || x > c.x1 + 1 || z < c.z0 - 1 || z > c.z1 + 1) continue;
+        if (x < c.x0 - 1.45 || x > c.x1 + 1.45 || z < c.z0 - 1.45 || z > c.z1 + 1.45) continue;
         best = Math.min(best, cellDistance(c, x, z));
       }
       for (const [sx, sz] of h.built.stones) {
-        if (Math.abs(sx - x) > 1.2 || Math.abs(sz - z) > 1.2) continue;
+        if (Math.abs(sx - x) > 1.6 || Math.abs(sz - z) > 1.6) continue;
         best = Math.min(best, Math.hypot(sx - x, sz - z) - STONE_R + 0.15);
       }
       // 露天座位下面踩出一小片泥土
       for (const [px, pz, pr] of h.built.props) {
-        if (Math.abs(px - x) > pr + 1.1 || Math.abs(pz - z) > pr + 1.1) continue;
+        if (Math.abs(px - x) > pr + 1.45 || Math.abs(pz - z) > pr + 1.45) continue;
         best = Math.min(best, Math.hypot(px - x, pz - z) - pr * 0.8);
       }
     }
@@ -525,13 +525,13 @@ export class Town {
   private make(k: string, cells: number[], y0: number): TownHouse {
     this.probing = new Set();
     let built: Built;
-    let env: Map<number, boolean>;
+    let env: Map<number, number>;
     try {
       built = buildTownHouse(this.ctx, cells, y0, `town-${cells[0]}`);
     } finally {
       env = new Map();
       const own = new Set(cells);
-      for (const w of this.probing!) if (!own.has(w)) env.set(w, this.floors(w) > 0);
+      for (const w of this.probing!) if (!own.has(w)) env.set(w, this.floors(w));
       this.probing = null;
     }
     return { key: k, cells, y0, built, env, rect: this.rectOf(cells, built, 0) };
@@ -556,10 +556,10 @@ export class Town {
   }
 }
 
-function envSig(env: Map<number, boolean>): string {
+function envSig(env: Map<number, number>): string {
   return [...env]
     .sort((a, b) => a[0] - b[0])
-    .map(([w, o]) => `${w}${o ? '+' : '-'}`)
+    .map(([w, fl]) => `${w}:${fl}`)
     .join(',');
 }
 

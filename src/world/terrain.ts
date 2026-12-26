@@ -264,9 +264,20 @@ export function groundColor(x: number, z: number, h: number, ny: number, out: TH
     }
   }
 
-  // 房块四周踩出来的一点浅色泥土
+  // 房块底座与庭院四周的双层自然过渡：外圈柔和衔接温暖庭院草坪，紧贴石基处微沉青苔暖石阴翳
   const td = townGround.distance(x, z);
-  if (td < 0.9) out.lerp(C.dirt, (1 - smoothstep(-0.2, 0.9, td + nB * 0.3)) * 0.24);
+  if (td < 1.4) {
+    const outer = 1 - smoothstep(0.08, 1.15, td + nB * 0.24);
+    if (outer > 0) {
+      const verge = tmp.copy(C.dirt).lerp(C.moss, 0.22);
+      out.lerp(verge, outer * 0.19);
+      const inner = 1 - smoothstep(-0.15, 0.42, td + nB * 0.14);
+      if (inner > 0) {
+        const contact = tmp.copy(C.moss).lerp(C.dirtDark, 0.38);
+        out.lerp(contact, inner * 0.2);
+      }
+    }
+  }
   return out;
 }
 

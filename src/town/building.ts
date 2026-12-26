@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GeoBuilder, lathe, lite, stoneBox, taperTube, T, vary } from '../core/geo';
+import { GeoBuilder, blob, lathe, lite, sphere, stoneBox, taperTube, T, vary } from '../core/geo';
 import { Rng } from '../core/rng';
 import { tr } from '../core/i18n';
 import { P } from '../core/palette';
@@ -330,6 +330,79 @@ function plinthEdge(kit: Kit, core: Acc, rng: Rng, ctx: TownCtx, ax: number, az:
   buildWaterStilts(kit, ax, az, bx, bz, nrm, y0, gmin);
 }
 
+/**
+ * 贴地柔和过渡（Smooth Plinth Grounding）：在 clearProbes 之后为非门面草坡墙根缝隙点缀微缩苔石、三叶草垫与碎花，
+ * 使 ctx.free 对斜角邻格的探测完整保留在 TownHouse.env 中，保证盖房先后顺序完全一致。
+ */
+function buildPlinthGrounding(kit: Kit, ctx: TownCtx, cells: number[], y0: number, door: DoorPick | null): void {
+  const { grid } = ctx;
+  for (const v of cells) {
+    const cell = grid.cell(v);
+    const n = cell.cx.length;
+    for (let i = 0; i < n; i++) {
+      const w = cell.nbr[i];
+      if (w >= 0 && ctx.stack(w).length > 0) continue;
+      if (door !== null && door.v === v && door.edge === i) continue;
+      const j = (i + 1) % n;
+      const ax = cell.cx[i];
+      const az = cell.cz[i];
+      const bx = cell.cx[j];
+      const bz = cell.cz[j];
+      const L = Math.hypot(bx - ax, bz - az);
+      if (L < 1.4) continue;
+      const tx = (bx - ax) / L;
+      const tz = (bz - az) / L;
+      const nx = cell.nx[i];
+      const nz = cell.nz[i];
+      let gmin = Infinity;
+      for (let s = 0; s <= 6; s++) {
+        const t = s / 6;
+        gmin = Math.min(gmin, ctx.ground(ax + (bx - ax) * t + nx * 0.2, az + (bz - az) * t + nz * 0.2));
+      }
+      if (gmin < 0.62) continue;
+      const rotY = Math.atan2(-tz, tx);
+      const rng = new Rng(hash3(v, i, 293));
+      const tufts = rng.chance(0.75) ? 2 : 1;
+      for (let k = 0; k < tufts; k++) {
+        const tt = rng.range(0.22, 0.78);
+        const outD = rng.range(0.19, 0.26);
+        const gx = ax + tx * (L * tt) + nx * outD;
+        const gz = az + tz * (L * tt) + nz * outD;
+        const gy = ctx.ground(gx, gz);
+        if (gy < 0.62 || gy > y0 - 0.04 || ctx.pathDistance(gx, gz) < 0.45 || !ctx.free(gx, gz)) continue;
+        kit.stone.add(stoneBox(1, 0.25), {
+          m: T(
+            gx - nx * 0.03,
+            gy + 0.025,
+            gz - nz * 0.03,
+            rng.jitter(0.08),
+            rotY + rng.jitter(0.4),
+            rng.jitter(0.08),
+            rng.range(0.16, 0.24),
+            0.11,
+            rng.range(0.14, 0.2),
+          ),
+          color: vary('#a8a68e', rng, 0.04, 0.04, 0.01),
+        });
+        kit.leaves.add(blob(rng.range(0.105, 0.15), { detail: 1, amp: 0.28, freq: 3, seed: rng.range(0, 99), squashY: 0.62 }), {
+          m: T(gx + nx * 0.03, gy + 0.048, gz + nz * 0.03),
+          color: vary(rng.pick([P.leaf1, P.leaf2, P.moss]), rng, 0.04, 0.04, 0.01),
+          attrs: { wind: 0.12 },
+        });
+        if (rng.chance(0.65)) {
+          const fCols = rng.pick(BOX_FLOWERS);
+          for (let f = 0; f < 2; f++) {
+            kit.flowers.add(sphere(rng.range(0.032, 0.046), 6, 5), {
+              m: T(gx + rng.jitter(0.09), gy + rng.range(0.09, 0.13), gz + rng.jitter(0.09)),
+              color: rng.pick(fCols),
+            });
+          }
+        }
+      }
+    }
+  }
+}
+
 function placeWindow(kit: Kit, rng: Rng, x: number, z: number, base: number, rotY: number, room: number, k: number, col: BlockColor): void {
   const glow = rng.chance(0.7) ? rng.range(0.55, 1) : 0;
   const r = rng.next();
@@ -568,6 +641,19 @@ function buildDoor(kit: Kit, ctx: TownCtx, d: DoorPick, y0: number, col: BlockCo
       m: alignToGround(x, z, rng.range(0, Math.PI * 2), rng.range(0.26, 0.33), -0.035, 0.75),
       color: vary(rng.pick(PATH_STONES), rng, 0.04, 0.03, 0.01),
     });
+    if (i % 2 === 1 && pd > 0.55) {
+      const tuftSide = (i % 4 === 1 ? 1 : -1) * 0.24;
+      const tx2 = x - dz * tuftSide;
+      const tz2 = z + dx * tuftSide;
+      const ty2 = ctx.ground(tx2, tz2);
+      if (ty2 >= 0.68 && ctx.pathDistance(tx2, tz2) >= 0.25 && ctx.free(tx2, tz2)) {
+        kit.leaves.add(blob(0.085, { detail: 1, amp: 0.26, freq: 3, seed: rng.range(0, 99), squashY: 0.55 }), {
+          m: T(tx2, ty2 + 0.03, tz2),
+          color: vary(P.leaf2, rng, 0.04, 0.04, 0),
+          attrs: { wind: 0.1 },
+        });
+      }
+    }
     stones.push([x, z]);
     if (pd < 9) {
       const e = 0.3;
@@ -740,6 +826,7 @@ function build(ctx: TownCtx, cells: number[], y0: number, name: string): Built {
   if (core.count) kit.stone.add(core.build(), { color: '#958c7e' });
   // 墙面飘窗与外梯检测不计入外部跨栋环境依赖，保持邻居盖房零误触发
   ctx.clearProbes?.();
+  buildPlinthGrounding(kit, ctx, cells, y0, door);
 
   // ---------------- 门 ----------------
   let stoop: Stoop | null = null;
