@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { P } from '../core/palette';
 import { createLeafClusterTexture } from './leafTexture';
+import { getProceduralPbrMap, type PbrSurface } from './pbrMaps';
 
 // ---------------------------------------------------------------------------
 // 全局共享 uniform：时间、风、昼夜、天空色。所有自定义材质都引用同一份对象。
@@ -116,7 +117,10 @@ export function makeMaterial(opts: MatOpts = {}): THREE.MeshStandardMaterial {
   if (opts.glass) defines.push('MT_GLASS');
   if (opts.translucency) defines.push('MT_TRANSLUCENT');
   if (opts.wrap) defines.push('MT_WRAP');
+  const pbrSurface: PbrSurface | null =
+    opts.grain === 'plaster' || opts.grain === 'stone' || opts.grain === 'wood' || opts.grain === 'roof' ? opts.grain : null;
   if (opts.grain) defines.push('MT_GRAIN', `MT_GRAIN_${opts.grain.toUpperCase()}`);
+  if (pbrSurface) defines.push('MT_PBR_TRIPLANAR');
   const key =
     defines.join('|') +
     `|${opts.painterly ?? 0}|${opts.painterlyScale ?? 1}|${opts.translucency ?? 0}|${opts.wrap ?? 0}|${opts.envMapIntensity ?? 1}|${+!!opts.map}|${opts.alphaTest ?? 0}`;
@@ -128,6 +132,14 @@ export function makeMaterial(opts: MatOpts = {}): THREE.MeshStandardMaterial {
     shader.uniforms.uTranslucency = { value: opts.translucency ?? 0 };
     shader.uniforms.uWrap = { value: opts.wrap ?? 0 };
     shader.uniforms.uEnvScale = { value: opts.envMapIntensity ?? 1 };
+    if (pbrSurface) {
+      const pbr = getProceduralPbrMap(pbrSurface);
+      shader.uniforms.uPbrMap = { value: pbr.texture };
+      shader.uniforms.uPbrScale = { value: pbr.scale };
+      shader.uniforms.uPbrNormalScale = { value: pbr.normalScale };
+      shader.uniforms.uPbrCavity = { value: pbr.cavityStrength };
+      shader.uniforms.uPbrRough = { value: pbr.roughStrength };
+    }
     const defs = defines.map((d) => `#define ${d}`).join('\n') + '\n';
 
     shader.vertexShader = shader.vertexShader
@@ -247,6 +259,13 @@ uniform float uSeasonSpring;
 uniform float uSeasonAutumn;
 uniform float uSeasonWinter;
 uniform float uRainWet;
+#ifdef MT_PBR_TRIPLANAR
+uniform sampler2D uPbrMap;
+uniform float uPbrScale;
+uniform float uPbrNormalScale;
+uniform float uPbrCavity;
+uniform float uPbrRough;
+#endif
 varying vec3 vMtWorld;
 varying vec3 vMtNormalW;
 varying float vMtH;
@@ -309,6 +328,18 @@ float mtPxSize = length(cameraPosition - vMtWorld) * 0.00072;
 float mtGrainVal = mt_grainHeight(vMtWorld, mtPxSize);
 float mtGrainDx = dFdx(mtGrainVal);
 float mtGrainDy = dFdy(mtGrainVal);
+#endif
+#ifdef MT_PBR_TRIPLANAR
+vec3 mtTriN = normalize(vMtNormalW);
+vec3 mtTriW = mtTriN * mtTriN;
+mtTriW *= mtTriW;
+mtTriW /= max(mtTriW.x + mtTriW.y + mtTriW.z, 1e-5);
+vec4 mtPbrX = texture2D(uPbrMap, vMtWorld.zy * uPbrScale);
+vec4 mtPbrY = texture2D(uPbrMap, vMtWorld.xz * uPbrScale);
+vec4 mtPbrZ = texture2D(uPbrMap, vMtWorld.xy * uPbrScale);
+float mtPbrCavity = mtPbrX.b * mtTriW.x + mtPbrY.b * mtTriW.y + mtPbrZ.b * mtTriW.z;
+float mtPbrRough = mtPbrX.a * mtTriW.x + mtPbrY.a * mtTriW.y + mtPbrZ.a * mtTriW.z;
+diffuseColor.rgb *= 1.0 + (mtPbrCavity - 0.5) * uPbrCavity;
 #endif
 #ifdef MT_PAINTERLY
 {
@@ -430,19 +461,34 @@ if (vMtWorld.y > 0.45) {
   float det = dot(posDx, r1);
   if (abs(det) > 1e-6) {
     #if defined(MT_GRAIN_STONE)
-      float bScale = 0.082;
+      float bScale = 0.045;
     #elif defined(MT_GRAIN_WOOD)
-      float bScale = 0.068;
+      float bScale = 0.036;
     #elif defined(MT_GRAIN_CANVAS)
       float bScale = 0.044;
     #elif defined(MT_GRAIN_PLASTER)
-      float bScale = 0.046;
+      float bScale = 0.028;
     #else
-      float bScale = 0.024;
+      float bScale = 0.016;
     #endif
     vec3 surfGrad = sign(det) * (mtGrainDx * r1 + mtGrainDy * r2);
     normal = normalize(abs(det) * normal - surfGrad * bScale);
   }
+}
+#endif
+#ifdef MT_PBR_TRIPLANAR
+{
+  vec2 nX = mtPbrX.rg * 2.0 - 1.0;
+  vec2 nY = mtPbrY.rg * 2.0 - 1.0;
+  vec2 nZ = mtPbrZ.rg * 2.0 - 1.0;
+  vec3 wPerturb =
+    vec3(0.0, nX.y, nX.x) * mtTriW.x +
+    vec3(nY.x, 0.0, nY.y) * mtTriW.y +
+    vec3(nZ.x, nZ.y, 0.0) * mtTriW.z;
+  // 严格正交投影到切平面后转至视图空间，确保 length(normal + vPerturb) >= 1.0 绝无 NaN 或法线翻转
+  wPerturb -= mtTriN * dot(wPerturb, mtTriN);
+  vec3 vPerturb = mat3(viewMatrix) * wPerturb;
+  normal = normalize(normal + vPerturb * uPbrNormalScale);
 }
 #endif
 `,
@@ -453,7 +499,11 @@ if (vMtWorld.y > 0.45) {
 #include <roughnessmap_fragment>
 #ifdef MT_GRAIN
 {
-  roughnessFactor = clamp(roughnessFactor + (mtGrainVal - 0.5) * 0.13 - uRainWet * 0.24, 0.20, 0.98);
+  #ifdef MT_PBR_TRIPLANAR
+    roughnessFactor = clamp(roughnessFactor + (mtPbrRough - 0.5) * uPbrRough + (mtGrainVal - 0.5) * 0.06 - uRainWet * 0.24, 0.20, 0.98);
+  #else
+    roughnessFactor = clamp(roughnessFactor + (mtGrainVal - 0.5) * 0.13 - uRainWet * 0.24, 0.20, 0.98);
+  #endif
 }
 #endif
 `,
