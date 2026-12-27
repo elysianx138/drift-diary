@@ -49,8 +49,6 @@ export const LEGACY_ALLOWED_EDGES = new Set([
   'build/stones.ts -> world/terrain.ts',
   'core/audio.ts -> world/land.ts',
   'core/audio.ts -> world/layout.ts',
-  'game/coupons.ts -> ui/nameplate.ts',
-  'game/game.ts -> ui/nameplate.ts',
   'nature/decorate.ts -> world/land.ts',
   'nature/decorate.ts -> world/layout.ts',
   'nature/decorate.ts -> world/terrain.ts',
@@ -85,7 +83,6 @@ export const LEGACY_ALLOWED_EDGES = new Set([
  * Format: "a.ts <-> b.ts"
  */
 export const LEGACY_ALLOWED_CYCLES = new Set([
-  'game/coupons.ts <-> ui/nameplate.ts',
   'game/entities.ts <-> world/island.ts <-> world/world.ts',
   'game/flowerbrush.ts <-> game/forestbrush.ts <-> game/game.ts <-> game/land.ts <-> game/roads.ts <-> game/waterbrush.ts <-> town/blocks.ts',
   'game/save.ts <-> game/saveValidation.ts',
@@ -107,7 +104,7 @@ export const LEGACY_LOC_RATCHET = {
   'ui/toolbar.ts': 1355,
   'town/shops.ts': 1227,
   'town/magic.ts': 1205,
-  'ui/nameplate.ts': 1173,
+  'ui/nameplate.ts': 1158,
   'town/building.ts': 945,
   'town/roof.ts': 912,
   'nature/trees.ts': 883,
