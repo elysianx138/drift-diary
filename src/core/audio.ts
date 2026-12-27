@@ -13,8 +13,7 @@
 //     通过「绘本通透暖感母带（3.3kHz 温柔去刺耳 + 9.2kHz 丝绸空气感）」呈现顶级治愈声景。
 // ---------------------------------------------------------------------------
 
-import type { RoadKind } from '../world/layout';
-import type { WaterKind } from '../world/land';
+import type { RoadKind, WaterKind } from './worldTypes';
 import { assetUrl } from './assets';
 
 const MUTE_KEY = 'moonlight-town:muted';

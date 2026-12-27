@@ -47,8 +47,6 @@ export const LEGACY_ALLOWED_EDGES = new Set([
   'build/cozy.ts -> world/layout.ts',
   'build/cozy.ts -> world/terrain.ts',
   'build/stones.ts -> world/terrain.ts',
-  'core/audio.ts -> world/land.ts',
-  'core/audio.ts -> world/layout.ts',
   'nature/decorate.ts -> world/land.ts',
   'nature/decorate.ts -> world/layout.ts',
   'nature/decorate.ts -> world/terrain.ts',
@@ -85,7 +83,6 @@ export const LEGACY_ALLOWED_EDGES = new Set([
 export const LEGACY_ALLOWED_CYCLES = new Set([
   'game/entities.ts <-> world/island.ts <-> world/world.ts',
   'game/flowerbrush.ts <-> game/forestbrush.ts <-> game/game.ts <-> game/land.ts <-> game/roads.ts <-> game/waterbrush.ts <-> town/blocks.ts',
-  'game/save.ts <-> game/saveValidation.ts',
   'town/building.ts <-> town/magic.ts <-> town/residential.ts <-> town/shops.ts',
 ]);
 

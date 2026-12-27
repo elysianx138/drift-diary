@@ -38,7 +38,8 @@ export function distToSegment(px: number, pz: number, ax: number, az: number, bx
 // 小路：玩家画的小路接到这里（门朝向、咖啡馆、地表颜色、草的疏密都通过它判断）。
 // ---------------------------------------------------------------------------
 export const NO_PATH = 50;
-export type RoadKind = 'dirt' | 'stone' | 'brick' | 'garden' | 'modern' | 'wood' | 'rail';
+import type { RoadKind } from '../core/worldTypes';
+export type { RoadKind };
 
 export const paths = {
   distance: (_x: number, _z: number): number => NO_PATH,
