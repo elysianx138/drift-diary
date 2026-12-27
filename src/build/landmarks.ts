@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import { blob, cyl, GeoBuilder, rbox, sphere, taperTube, T, vary } from '../core/geo';
+import { cyl, GeoBuilder, rbox, sphere, stoneBox, taperTube, T, vary } from '../core/geo';
 import { Rng } from '../core/rng';
 import { P } from '../core/palette';
 import { M } from '../render/materials';
 import { Kit } from './kit';
+import { buildCanopy, buildLeafCardShell } from '../nature/trees';
 
 // ---------------------------------------------------------------------------
 // 5 座全新 3D 精雕海岛地标与稀世奇观：
@@ -366,35 +367,77 @@ export function firstSnowChristmasTree(kit: Kit, rng: Rng): void {
 // 19. ✨ 星海月光神树（我心中的小岛 MYISLAND 限定 · 全岛限 1 座）
 // ---------------------------------------------------------------------------
 export function starryMoonTree(kit: Kit, rng: Rng): void {
-  // 汉白玉弯月星池祭坛底座
-  kit.stone.add(cyl(2.25, 2.45, 0.3, 20), { m: T(0, 0.15, 0), color: '#eee9f2' });
-  kit.bulb.add(cyl(1.88, 1.88, 0.06, 20), { m: T(0, 0.31, 0), color: '#a8d8ff' });
+  // 精雕汉白玉月池底座：直接用 28 段 CylinderGeometry 避开 lite() 10 边压缩，配 18 块独立倒角压顶池沿石
+  kit.stone.add(new THREE.CylinderGeometry(2.34, 2.52, 0.24, 28), { m: T(0, 0.1, 0), color: '#e2dde8' });
+  kit.stone.add(new THREE.CylinderGeometry(2.08, 2.2, 0.18, 28), { m: T(0, 0.24, 0), color: '#ece7f2' });
+  const rimCount = 18;
+  for (let i = 0; i < rimCount; i++) {
+    const a = (i / rimCount) * PI * 2;
+    const rx = Math.cos(a) * 2.02;
+    const rz = Math.sin(a) * 2.02;
+    kit.stone.add(stoneBox(1, 0.24), {
+      m: T(rx, 0.34, rz, 0, -a, 0, 0.28, 0.12, 0.64),
+      color: vary(i % 2 === 0 ? '#f0ebf5' : '#e5dff0', rng, 0.025, 0.02, 0.006),
+    });
+  }
+  // 柔和通透的静谧蓝星水池（替代生硬大亮片）
+  kit.glass.add(new THREE.CylinderGeometry(1.88, 1.88, 0.05, 28), { m: T(0, 0.31, 0), color: '#8ab8df', attrs: { glow: 0.45 } });
+  // 池中中心托起神树根部的月白小石岛
+  kit.stone.add(new THREE.CylinderGeometry(0.76, 0.92, 0.22, 20), { m: T(0, 0.36, 0), color: '#e8e2ef' });
 
-  // 银白珍珠色古韵盘曲神树干 + 4 根舒展主枝
-  const trunkPts = [V(0, 0.2, 0), V(0.18, 1.3, -0.1), V(-0.14, 2.5, 0.14), V(0, 3.55, 0)];
-  kit.wood.add(taperTube(trunkPts, (t) => 0.44 - 0.18 * t + 0.18 * Math.pow(1 - t, 5), 11, 16), {
-    color: '#e8e2ef',
+  // 银白珍珠色古韵盘曲神树干 + 4 条抓地树根 + 5 根舒展主枝
+  const trunkPts = [V(0, 0.32, 0), V(0.18, 1.38, -0.1), V(-0.14, 2.52, 0.14), V(0, 3.55, 0)];
+  kit.wood.add(taperTube(trunkPts, (t) => 0.42 - 0.17 * t + 0.16 * Math.pow(1 - t, 5), 11, 16), {
+    color: '#e4deec',
   });
-  const branchEnds: THREE.Vector3[] = [];
   for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * PI * 2 + 0.4;
-    const end = V(Math.cos(a) * 2.15, 4.75 + (i % 2) * 0.45, Math.sin(a) * 2.15);
-    const mid = V(Math.cos(a) * 1.15, 4.25, Math.sin(a) * 1.15);
-    kit.wood.add(taperTube([V(0, 3.25, 0), mid, end], (t) => 0.22 - 0.14 * t, 8, 9), { color: '#dcd4e8' });
+    const a = (i / 4) * PI * 2 + 0.35;
+    kit.wood.add(
+      taperTube(
+        [
+          V(Math.cos(a) * 0.24, 0.72, Math.sin(a) * 0.24),
+          V(Math.cos(a) * 0.56, 0.48, Math.sin(a) * 0.56),
+          V(Math.cos(a) * 0.86, 0.26, Math.sin(a) * 0.86),
+        ],
+        (t) => 0.16 - 0.11 * t,
+        6,
+        6,
+      ),
+      { color: '#dcd5e6' },
+    );
+  }
+  const branchEnds: THREE.Vector3[] = [];
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * PI * 2 + 0.35;
+    const end = V(Math.cos(a) * 2.15, 4.72 + (i % 2) * 0.42, Math.sin(a) * 2.15);
+    const mid = V(Math.cos(a) * 1.12, 4.22, Math.sin(a) * 1.12);
+    kit.wood.add(taperTube([V(0, 3.22, 0), mid, end], (t) => 0.21 - 0.13 * t, 8, 9), { color: '#d8d0e4' });
     branchEnds.push(end);
   }
 
-  // 梦幻星海淡蓝 / 紫罗兰 / 樱粉云雾树冠
-  const canopyCols = ['#7fa8e8', '#b49af0', '#e6c6ff', '#9fdcf5'];
-  const centers = [V(0, 5.6, 0), ...branchEnds.map((p) => p.clone().add(V(0, 0.55, 0)))];
+  // 绘本雾感星月叶片卡片树冠（替代 5 个塑料大圆球）：低饱和莫兰迪蓝紫 / 雾薰衣草 / 珍珠粉白
+  const palettes: string[][] = [
+    ['#687ab8', '#8e9ed6', '#d8e0f8'],
+    ['#7f6ea8', '#ab9ad8', '#eae0fa'],
+    ['#8a78ad', '#c4a8dc', '#f6e8f8'],
+    ['#6c8ea8', '#96bcd6', '#dcedf8'],
+  ];
+  const centers = [V(0, 5.55, 0), ...branchEnds.map((p) => p.clone().add(V(0, 0.5, 0)))];
   for (let idx = 0; idx < centers.length; idx++) {
     const cc = centers[idx];
-    const rad = idx === 0 ? 2.15 : 1.55;
-    kit.leaves.add(blob(rad, { detail: 3, amp: 0.15, freq: 1.5, seed: 21 + idx * 13 }), {
-      m: T(cc.x, cc.y, cc.z, 0, idx * 1.2, 0, 1.05, 0.64, 1.05),
-      color: vary(canopyCols[idx % canopyCols.length], rng, 0.03, 0.02, 0.02),
-      attrs: { wind: 0.45 },
-    });
+    const rad = idx === 0 ? 2.1 : 1.48;
+    const cols = palettes[idx % palettes.length];
+    kit.leaves.add(buildCanopy(rng, cc, { R: rad, squash: 0.62, colors: cols, lobes: 4 }), { keep: true });
+    kit.leafCards.add(
+      buildLeafCardShell(rng, cc, {
+        R: rad,
+        squash: 0.62,
+        colors: cols,
+        cardCount: idx === 0 ? 68 : 40,
+        cardScale: [0.46, 0.66],
+      }),
+      { keep: true },
+    );
   }
 
   // 18 颗从神树枝干垂落的发光金星与弯月水晶挂坠

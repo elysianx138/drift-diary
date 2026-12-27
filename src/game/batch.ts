@@ -16,13 +16,13 @@ interface Chunk {
   dirty: boolean;
 }
 
-/** 能并进批次的网格：普通网格、木头或树叶材质 */
+/** 能并进批次的网格：普通网格、木头、实心叶冠或叶片卡片材质 */
 function batchable(e: Entity): THREE.Mesh[] {
   const out: THREE.Mesh[] = [];
   e.body.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.isMesh || (m as THREE.InstancedMesh).isInstancedMesh) return;
-    if (m.material === M.wood || m.material === M.foliage) out.push(m);
+    if (m.material === M.wood || m.material === M.foliage || m.material === M.leafCard) out.push(m);
   });
   return out;
 }
@@ -100,16 +100,21 @@ export class Batcher {
       if (!ch.ents.size) continue;
       const wood = new GeoBuilder();
       const leaves = new GeoBuilder(['wind']);
+      const cards = new GeoBuilder(['wind'], true);
       for (const e of ch.ents) {
         e.root.updateMatrixWorld(true);
-        for (const m of batchable(e)) (m.material === M.wood ? wood : leaves).add(m.geometry, { m: m.matrixWorld, keep: true });
+        for (const m of batchable(e)) {
+          const dst = m.material === M.wood ? wood : m.material === M.leafCard ? cards : leaves;
+          dst.add(m.geometry, { m: m.matrixWorld, keep: true });
+        }
       }
-      for (const [b, mat, name] of [
-        [wood, M.wood, 'tree-wood'],
-        [leaves, M.foliage, 'tree-leaves'],
+      for (const [b, mat, name, bakeAO] of [
+        [wood, M.wood, 'tree-wood', true],
+        [leaves, M.foliage, 'tree-leaves', true],
+        [cards, M.leafCard, 'tree-leaf-cards', false],
       ] as const) {
         if (!b.count) continue;
-        const mesh = new THREE.Mesh(b.build(), mat);
+        const mesh = new THREE.Mesh(b.build(bakeAO), mat);
         mesh.name = name;
         mesh.castShadow = true;
         mesh.receiveShadow = true;

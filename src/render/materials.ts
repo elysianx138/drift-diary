@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { P } from '../core/palette';
+import { createLeafClusterTexture } from './leafTexture';
 
 // ---------------------------------------------------------------------------
 // 全局共享 uniform：时间、风、昼夜、天空色。所有自定义材质都引用同一份对象。
@@ -88,6 +89,10 @@ export interface MatOpts {
   wrap?: number;
   /** 世界空间微距材质肌理与法线浮雕（基于屏幕像素足迹 Nyquist 抗锯齿：近观极致细腻，远观零噪点） */
   grain?: 'wood' | 'plaster' | 'stone' | 'canvas' | 'roof';
+  /** 颜色/Alpha 贴图（例如叶片卡片群的叶簇剪影贴图） */
+  map?: THREE.Texture;
+  /** Alpha 裁切阈值（> 0 时启用硬裁切，自动支持 PCSS 斑驳树影） */
+  alphaTest?: number;
 }
 
 export function makeMaterial(opts: MatOpts = {}): THREE.MeshStandardMaterial {
@@ -98,6 +103,8 @@ export function makeMaterial(opts: MatOpts = {}): THREE.MeshStandardMaterial {
     envMapIntensity: opts.envMapIntensity ?? 1.0,
     side: opts.side ?? THREE.FrontSide,
     flatShading: opts.flatShading ?? false,
+    ...(opts.map ? { map: opts.map } : {}),
+    ...(opts.alphaTest !== undefined ? { alphaTest: opts.alphaTest } : {}),
   });
   const defines: string[] = [];
   if (opts.painterly) defines.push('MT_PAINTERLY');
@@ -112,7 +119,7 @@ export function makeMaterial(opts: MatOpts = {}): THREE.MeshStandardMaterial {
   if (opts.grain) defines.push('MT_GRAIN', `MT_GRAIN_${opts.grain.toUpperCase()}`);
   const key =
     defines.join('|') +
-    `|${opts.painterly ?? 0}|${opts.painterlyScale ?? 1}|${opts.translucency ?? 0}|${opts.wrap ?? 0}|${opts.envMapIntensity ?? 1}`;
+    `|${opts.painterly ?? 0}|${opts.painterlyScale ?? 1}|${opts.translucency ?? 0}|${opts.wrap ?? 0}|${opts.envMapIntensity ?? 1}|${+!!opts.map}|${opts.alphaTest ?? 0}`;
 
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, U);
@@ -404,8 +411,8 @@ if (vMtWorld.y > 0.45) {
         '#include <normal_fragment_begin>',
         /* glsl */ `
 #include <normal_fragment_begin>
-#if (defined(MT_GRASS) || defined(MT_FLOWER)) && defined(DOUBLE_SIDED)
-  // 草叶法线朝上，双面渲染时不翻转背面法线，避免背光面发黑
+#if (defined(MT_GRASS) || defined(MT_FLOWER) || defined(MT_LEAF)) && defined(DOUBLE_SIDED)
+  // 草叶、花瓣与叶片卡片群双面渲染时不翻转背面法线，保持球面传递法线的丝滑体积受光
   normal = normalize(vNormal);
 #endif
 `,
@@ -573,6 +580,19 @@ export const M = {
   canvas: makeMaterial({ painterly: 0.05, painterlyScale: 4.5, roughness: 0.92, envMapIntensity: 0.75, side: THREE.DoubleSide, translucency: 0.32, wrap: 0.16, grain: 'canvas' }),
   glass: makeMaterial({ glass: true, roughness: 0.12, envMapIntensity: 0.55 }),
   foliage: makeMaterial({ foliageWind: true, leafColor: true, translucency: 0.85, painterly: 0.11, painterlyScale: 1.7, roughness: 0.88, envMapIntensity: 0.72, wrap: 0.22 }),
+  leafCard: makeMaterial({
+    foliageWind: true,
+    leafColor: true,
+    translucency: 1.08,
+    painterly: 0.08,
+    painterlyScale: 1.8,
+    roughness: 0.82,
+    envMapIntensity: 0.74,
+    wrap: 0.24,
+    side: THREE.DoubleSide,
+    map: createLeafClusterTexture(),
+    alphaTest: 0.42,
+  }),
   foliageStatic: makeMaterial({ leafColor: true, translucency: 0.68, painterly: 0.10, painterlyScale: 1.9, roughness: 0.88, envMapIntensity: 0.72, wrap: 0.18 }),
   grass: makeMaterial({ grass: true, translucency: 0.55, roughness: 0.92, envMapIntensity: 0.70, side: THREE.DoubleSide, wrap: 0.14 }),
   flower: makeMaterial({ flower: true, translucency: 0.5, roughness: 0.76, envMapIntensity: 0.85, side: THREE.DoubleSide, wrap: 0.18 }),

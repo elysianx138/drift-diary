@@ -73,6 +73,7 @@ export class Kit {
   metal = new GeoBuilder();
   bulb = new GeoBuilder();
   leaves = new GeoBuilder(['wind']);
+  leafCards = new GeoBuilder(['wind'], true);
   flowers = new GeoBuilder();
   canvas = new GeoBuilder();
   shingles = new Map<ShingleKind, { mats: number[]; cols: number[] }>();
@@ -111,6 +112,7 @@ export class Kit {
     add(this.metal, M.metal, 'metal');
     add(this.bulb, M.lantern, 'bulb', false);
     add(this.leaves, M.foliage, 'leaves');
+    add(this.leafCards, M.leafCard, 'leafCards');
     add(this.flowers, M.flowerStatic, 'flowers');
     add(this.canvas, M.canvas, 'canvas');
     for (const [kind, slot] of this.shingles) {
