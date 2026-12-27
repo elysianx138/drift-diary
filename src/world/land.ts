@@ -28,9 +28,9 @@ const NB = Math.ceil(TILE / BK);
 const OFF = 32768;
 
 export const tileKey = (i: number, j: number) => (i + OFF) * 65536 + (j + OFF);
-
 export type LandSurface = 'grass' | 'sand' | 'rock';
-export type WaterKind = 'lake' | 'canal' | 'onsen';
+import type { WaterKind } from '../core/worldTypes';
+export type { WaterKind };
 export type MeadowKind = 'lavender' | 'sunflower' | 'muhly' | 'tulip' | 'daisy';
 export const MAX_LAND_ELEV = 3;
 /** 人工湖 / 运河 / 温泉在各山丘层高的统一水平面高度 */

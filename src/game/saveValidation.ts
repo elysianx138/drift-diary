@@ -1,4 +1,4 @@
-import type { SaveData } from './save';
+import type { SaveData } from './saveSchema';
 
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 const cell = (value: unknown): value is number => {
