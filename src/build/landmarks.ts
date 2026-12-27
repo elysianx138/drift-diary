@@ -4,7 +4,7 @@ import { Rng } from '../core/rng';
 import { P } from '../core/palette';
 import { M } from '../render/materials';
 import { Kit } from './kit';
-import { buildCanopy, buildLeafCardShell } from '../nature/trees';
+import { buildBranchFoliage, type BranchTip } from '../nature/trees';
 
 // ---------------------------------------------------------------------------
 // 5 座全新 3D 精雕海岛地标与稀世奇观：
@@ -407,38 +407,25 @@ export function starryMoonTree(kit: Kit, rng: Rng): void {
     );
   }
   const branchEnds: THREE.Vector3[] = [];
+  const tips: BranchTip[] = [];
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * PI * 2 + 0.35;
-    const end = V(Math.cos(a) * 2.15, 4.72 + (i % 2) * 0.42, Math.sin(a) * 2.15);
-    const mid = V(Math.cos(a) * 1.12, 4.22, Math.sin(a) * 1.12);
+    const end = V(Math.cos(a) * 2.25, 4.72 + (i % 2) * 0.48, Math.sin(a) * 2.25);
+    const mid = V(Math.cos(a) * 1.15, 4.2, Math.sin(a) * 1.15);
     kit.wood.add(taperTube([V(0, 3.22, 0), mid, end], (t) => 0.21 - 0.13 * t, 8, 9), { color: '#d8d0e4' });
     branchEnds.push(end);
-  }
+    tips.push({ pos: end.clone().add(V(0, 0.35, 0)), r: 1.18, squash: 0.46, cards: 22 });
 
-  // 绘本雾感星月叶片卡片树冠（替代 5 个塑料大圆球）：低饱和莫兰迪蓝紫 / 雾薰衣草 / 珍珠粉白
-  const palettes: string[][] = [
-    ['#687ab8', '#8e9ed6', '#d8e0f8'],
-    ['#7f6ea8', '#ab9ad8', '#eae0fa'],
-    ['#8a78ad', '#c4a8dc', '#f6e8f8'],
-    ['#6c8ea8', '#96bcd6', '#dcedf8'],
-  ];
-  const centers = [V(0, 5.55, 0), ...branchEnds.map((p) => p.clone().add(V(0, 0.5, 0)))];
-  for (let idx = 0; idx < centers.length; idx++) {
-    const cc = centers[idx];
-    const rad = idx === 0 ? 2.1 : 1.48;
-    const cols = palettes[idx % palettes.length];
-    kit.leaves.add(buildCanopy(rng, cc, { R: rad, squash: 0.62, colors: cols, lobes: 4 }), { keep: true });
-    kit.leafCards.add(
-      buildLeafCardShell(rng, cc, {
-        R: rad,
-        squash: 0.62,
-        colors: cols,
-        cardCount: idx === 0 ? 68 : 40,
-        cardScale: [0.46, 0.66],
-      }),
-      { keep: true },
-    );
+    // 二级舒展银枝，打造多层古韵星月树冠
+    const subA = a + (i % 2 === 0 ? 0.5 : -0.5);
+    const subEnd = mid.clone().add(V(Math.cos(subA) * 1.35, 1.15, Math.sin(subA) * 1.35));
+    kit.wood.add(taperTube([mid, mid.clone().lerp(subEnd, 0.5).add(V(0, 0.18, 0)), subEnd], (t) => 0.11 - 0.07 * t, 6, 7), { color: '#d8d0e4' });
+    tips.push({ pos: subEnd.clone().add(V(0, 0.28, 0)), r: 0.96, squash: 0.44, cards: 18 });
   }
+  tips.push({ pos: V(0, 5.75, 0), r: 1.25, squash: 0.46, cards: 24 });
+
+  // 绘本雾感星月叶片卡片分层树冠（每枝独立云簇，彻底告别大圆球）
+  buildBranchFoliage(rng, tips, ['#687ab8', '#9c98d8', '#ece4fa'], kit.leaves, kit.leafCards, [0.64, 0.94]);
 
   // 18 颗从神树枝干垂落的发光金星与弯月水晶挂坠
   for (let i = 0; i < 18; i++) {
