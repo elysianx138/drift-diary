@@ -326,6 +326,11 @@ function plantMeshes(parent: THREE.Object3D, g: PlantGeo): void {
   const leaves = new THREE.Mesh(g.leaves, M.foliage);
   leaves.castShadow = leaves.receiveShadow = true;
   parent.add(leaves);
+  if (g.cards) {
+    const cards = new THREE.Mesh(g.cards, M.leafCard);
+    cards.castShadow = cards.receiveShadow = true;
+    parent.add(cards);
+  }
 }
 
 function makeTree(ctx: EntityCtx, e: Entity): void {
@@ -342,6 +347,10 @@ function makeTree(ctx: EntityCtx, e: Entity): void {
   e.canopy = g.radius * 0.85;
   g.leaves.computeBoundingBox();
   const bb = g.leaves.boundingBox!.clone();
+  if (g.cards) {
+    g.cards.computeBoundingBox();
+    if (g.cards.boundingBox) bb.union(g.cards.boundingBox);
+  }
   bb.min.y = 0;
   e.pick = [bb];
   if (tk.glowCol) {
@@ -606,6 +615,12 @@ function makeFlowers(_ctx: EntityCtx, e: Entity): void {
     leaves.position.y = -0.05;
     leaves.castShadow = leaves.receiveShadow = true;
     e.body.add(leaves);
+    if (shrub.cards) {
+      const cards = new THREE.Mesh(shrub.cards, M.leafCard);
+      cards.position.y = -0.05;
+      cards.castShadow = cards.receiveShadow = true;
+      e.body.add(cards);
+    }
   }
   // 每种花一组实例；记下每朵的局部落点，落地后逐朵贴地
   const byKind = new Map<FlowerKind, Bloom[]>();

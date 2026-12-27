@@ -80,12 +80,14 @@ export class GeoBuilder {
   private pos: number[] = [];
   private nor: number[] = [];
   private col: number[] = [];
+  private uv: number[] | null;
   private idx: number[] = [];
   private extra: Map<string, number[]>;
   readonly attrNames: string[];
 
-  constructor(attrNames: string[] = []) {
+  constructor(attrNames: string[] = [], keepUv = false) {
     this.attrNames = attrNames;
+    this.uv = keepUv ? [] : null;
     this.extra = new Map(attrNames.map((n) => [n, []]));
   }
 
@@ -147,6 +149,9 @@ export class GeoBuilder {
     }
 
     const { pos, nor, col } = this;
+    const uvDst = this.uv;
+    const uvAttr = uvDst ? (geo.attributes.uv as THREE.BufferAttribute | undefined) : undefined;
+    const uvArr = uvAttr?.array ?? null;
     for (let i = 0; i < n; i++) {
       const i3 = i * 3;
       const ox = posArr[i3];
@@ -175,6 +180,14 @@ export class GeoBuilder {
       }
       pos.push(vx, vy, vz);
       nor.push(nx, ny, nz);
+      if (uvDst) {
+        if (uvArr) {
+          const i2 = i * 2;
+          uvDst.push(uvArr[i2], uvArr[i2 + 1]);
+        } else {
+          uvDst.push(0, 0);
+        }
+      }
 
       if (colArr) {
         col.push(colArr[i3], colArr[i3 + 1], colArr[i3 + 2]);
@@ -255,6 +268,14 @@ export class GeoBuilder {
       }
     }
 
+    if (this.uv) {
+      if (other.uv) {
+        for (let i = 0; i < other.uv.length; i++) this.uv.push(other.uv[i]);
+      } else {
+        for (let i = 0; i < n; i++) this.uv.push(0, 0);
+      }
+    }
+
     for (const name of this.attrNames) {
       const dst = this.extra.get(name)!;
       const src = other.extra.get(name);
@@ -320,6 +341,7 @@ export class GeoBuilder {
     g.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(norArr, 3));
     g.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
+    if (this.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(this.uv), 2));
     for (const [name, arr] of this.extra) {
       g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(arr), 1));
     }
