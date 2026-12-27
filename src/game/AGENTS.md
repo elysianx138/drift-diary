@@ -8,7 +8,7 @@
 - `batch.ts`: Spatial chunked mesh `Batcher` (must handle `M.leafCard` alongside standard opaque/cutout materials).
 - `save.ts`, `saveStorage.ts`, `saveValidation.ts`, `backup.ts`, `share.ts`: v1 island persistence, validation, local backup, and share codes.
 - `*brush.ts`, `roads.ts`, `land.ts`, `ground.ts`, `rules.ts`, `shapes.ts`, `visuals.ts`: Interactive editing tools and placement rules.
-- `camera.ts`, `input.ts`: Telephoto orbit camera (view presets `VIEWS.close` / `VIEWS.hero` live in `src/main.ts`) and pointer/touch controls.
+- `camera.ts`, `input.ts`: Telephoto orbit camera (view presets `VIEWS.close` / `VIEWS.hero` live in `src/app/views.ts`) and pointer/touch controls.
 
 ## Hard Invariants (Do Not Break)
 - **Save v1 backwards compatibility**: Existing saved islands must always load cleanly; validate defensively in `saveValidation.ts`.

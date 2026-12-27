@@ -97,7 +97,7 @@ export const LEGACY_LOC_RATCHET = {
   'game/game.ts': 1628,
   'build/cozy.ts': 1545,
   'world/roads.ts': 1388,
-  'main.ts': 1370,
+  'main.ts': 1320,
   'ui/toolbar.ts': 1355,
   'town/shops.ts': 1227,
   'town/magic.ts': 1205,

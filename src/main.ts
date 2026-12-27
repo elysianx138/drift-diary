@@ -1,5 +1,15 @@
 import * as THREE from 'three';
 import { createPost, TILT_DEFAULT_FEATHER, TILT_DEFAULT_FOCUS, type Quality } from './render/post';
+import {
+  NEXT_REVISION_KEY,
+  NEXT_SEED_KEY,
+  NEXT_SLOT_KEY,
+  QUALITY_KEY,
+  calcBasePixelRatio as computeBasePixelRatio,
+  resolveBootConfig,
+} from './app/bootConfig';
+import { VIEWS, computeResponsiveView } from './app/views';
+export { VIEWS };
 import { createWarmStudioIBL } from './render/ibl';
 import { installPCSS } from './render/pcss';
 import { U } from './render/materials';
@@ -76,57 +86,17 @@ applyStaticHtmlI18n();
   });
 })();
 
-const NEXT_SEED_KEY = 'moonlight-town:next-seed';
-const NEXT_SLOT_KEY = 'moonlight-town:next-slot';
-const NEXT_REVISION_KEY = 'moonlight-town:next-revision';
-const QUALITY_KEY = 'moonlight-town:quality:v1';
 const params = new URLSearchParams(location.search);
-const isMobileDevice =
-  typeof window !== 'undefined' &&
-  (window.matchMedia?.('(pointer: coarse)').matches || Math.min(window.innerWidth, window.innerHeight) < 720);
-let savedQuality: Quality | null = null;
-try {
-  const qv = localStorage.getItem(QUALITY_KEY);
-  if (qv === 'low' || qv === 'high' || qv === 'ultra') savedQuality = qv;
-} catch {
-  // 忽略
-}
-const quality: Quality =
-  params.get('q') === 'low'
-    ? 'low'
-    : params.get('q') === 'ultra'
-      ? 'ultra'
-      : params.get('q') === 'high'
-        ? 'high'
-        : savedQuality ?? (isMobileDevice ? 'low' : 'high');
-const maxDpr = quality === 'low' ? 1.15 : quality === 'ultra' ? 2 : 1.5;
-
-const fresh = params.get('fresh') === '1';
-const urlSeed = params.get('seed') !== null && !Number.isNaN(Number(params.get('seed'))) ? Math.floor(Number(params.get('seed'))) : null;
-let nextSeed: number | null = null;
-let nextSlot: number | null = null;
-let nextRevision: string | null | undefined;
-try {
-  const ns = sessionStorage.getItem(NEXT_SEED_KEY);
-  if (ns !== null) {
-    sessionStorage.removeItem(NEXT_SEED_KEY);
-    if (!Number.isNaN(Number(ns))) nextSeed = Math.floor(Number(ns));
-  }
-  const slot = sessionStorage.getItem(NEXT_SLOT_KEY);
-  if (slot !== null) {
-    sessionStorage.removeItem(NEXT_SLOT_KEY);
-    const parsed = Number(slot);
-    if (Number.isInteger(parsed) && parsed >= 0 && parsed < 3) nextSlot = parsed;
-  }
-  const revision = sessionStorage.getItem(NEXT_REVISION_KEY);
-  if (revision !== null) {
-    sessionStorage.removeItem(NEXT_REVISION_KEY);
-    const parsed: unknown = JSON.parse(revision);
-    if (parsed === null || typeof parsed === 'string') nextRevision = parsed;
-  }
-} catch {
-  // 忽略无存储权限的环境
-}
+const {
+  quality,
+  fresh,
+  urlSeed,
+  nextSeed,
+  nextSlot,
+  nextRevision,
+  skipTitle,
+  openSlotsOnStart,
+} = resolveBootConfig(params);
 const activeSlot = nextSlot ?? getActiveSlot();
 const initialSlot = readSaveStatus(activeSlot);
 const seedHandoffConflict = nextSeed !== null && (nextRevision === undefined || saveBaseline(activeSlot) !== nextRevision);
@@ -135,14 +105,6 @@ const previewOnly = fresh || urlSeed !== null || seedHandoffConflict;
 const islandSeed = urlSeed ?? nextSeed ?? saved?.islandSeed ?? ISLAND_SEED;
 const subEl = document.getElementById('island-sub');
 if (subEl && islandSeed !== ISLAND_SEED) subEl.textContent = `Drift Diary · 浮岛 #${islandSeed}`;
-const skipTitle = params.get('skipTitle') === '1' || !!params.get('view');
-const openSlotsOnStart = !skipTitle && params.get('openSlots') === '1';
-if (params.get('skipTitle') === '1' || params.get('openSlots') === '1') {
-  params.delete('skipTitle');
-  params.delete('openSlots');
-  const qs = params.toString();
-  history.replaceState(null, '', `${location.pathname}${qs ? '?' + qs : ''}${location.hash}`);
-}
 
 // ---------------------------------------------------------------------------
 // 渲染器 / 场景 / 镜头
@@ -154,11 +116,7 @@ const renderer = new THREE.WebGLRenderer({
   depth: true,
 });
 function calcBasePixelRatio(): number {
-  const raw = Math.min(window.devicePixelRatio || 1, maxDpr);
-  const maxPixels = quality === 'ultra' ? 6_400_000 : quality === 'low' ? 1_250_000 : 3_600_000;
-  const screenPixels = Math.max(1, window.innerWidth * window.innerHeight);
-  const capByBudget = Math.sqrt(maxPixels / screenPixels);
-  return Math.max(0.75, Math.min(raw, capByBudget));
+  return computeBasePixelRatio(quality, window.devicePixelRatio || 1, window.innerWidth, window.innerHeight);
 }
 let basePixelRatio = calcBasePixelRatio();
 renderer.setPixelRatio(basePixelRatio);
@@ -177,24 +135,11 @@ scene.environmentIntensity = 0.48;
 
 const camera = new THREE.PerspectiveCamera(30, window.innerWidth / window.innerHeight, 0.5, 1500);
 
-export const VIEWS: Record<string, { pos: [number, number, number]; target: [number, number, number] }> = {
-  hero: { pos: [54, 42, 72], target: [2, 1.5, 1] },
-  close: { pos: [24, 16, 32], target: [0, 1.8, 0] },
-  east: { pos: [70, 26, 22], target: [16, 1.2, 4] },
-  west: { pos: [-68, 34, 38], target: [-4, 2.0, -4] },
-  top: { pos: [0.1, 132, 26], target: [0, 0, 0] },
-};
-
 // 镜头：拖动平移、滚轮/双指缩放、右键/双指旋转，全部平滑跟随
 const rig = new CameraRig(camera, renderer.domElement);
 
 function setView(name: string): void {
-  const v = VIEWS[name] ?? VIEWS.hero;
-  const target = new THREE.Vector3(...v.target);
-  const pos = new THREE.Vector3(...v.pos);
-  // 竖屏（手机）：视野横向很窄，镜头往后退一些，让小岛完整入画（保持微缩感的窄视角）
-  const aspect = window.innerWidth / window.innerHeight;
-  if (aspect < 1) pos.sub(target).multiplyScalar(Math.min(2.1, Math.pow(1 / aspect, 0.8))).add(target);
+  const { pos, target } = computeResponsiveView(name, window.innerWidth, window.innerHeight);
   rig.setView(pos, target);
 }
 
