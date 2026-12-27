@@ -8,7 +8,7 @@
 - `water.ts`, `waterways.ts`, `depth.ts`: Ocean shader, depth buffer, and interior streams/ponds.
 - `roads.ts`, `meadows.ts`: Freeform curved/straight road splines and wildflower meadows.
 - `sky.ts`, `atmosphere.ts`, `fx.ts`: Time-of-day sky, fog, clouds, and ambient particles.
-- `life.ts`: NPC villagers, cats, birds, and ambient island life (**5,626 LOC god-file — primary Strangler Fig split target; do not add new features directly to `life.ts`**).
+- `life.ts` + `life/` (`primitives.ts`, `personRig.ts`, `animalMeshes.ts`, `vehicleMeshes.ts`): NPC villagers, cats, birds, vehicles, and ambient island life (`life.ts` is under active Strangler Fig decomposition — extract new helpers into `src/world/life/` modules `<= 500` LOC).
 
 ## Hard Invariants (Do Not Break)
 - **Disambiguate duplicate names**: `world/roads.ts` and `world/land.ts` own spatial geometry/rendering; `game/roads.ts` and `game/land.ts` own player brush/tool state.

@@ -91,7 +91,7 @@ export const LEGACY_ALLOWED_CYCLES = new Set([
  * Values are the frozen ceiling; files may shrink, never grow past their ceiling.
  */
 export const LEGACY_LOC_RATCHET = {
-  'world/life.ts': 5626,
+  'world/life.ts': 4583,
   'game/entities.ts': 1971,
   'core/audio.ts': 1745,
   'game/game.ts': 1628,
