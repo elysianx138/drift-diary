@@ -7,7 +7,7 @@ import type { DepthMap } from '../world/depth';
 import { GRID, land, type MeadowKind, type WaterKind } from '../world/land';
 import { initialLand } from '../world/island';
 import { createEntity, disposeEntity, isWaterProp, pickVariant, CAPPED_LANDMARK_VARIANTS, KIND_LABEL, type Entity, type EntityCtx, type EntityState, type Kind } from './entities';
-import { readUnlockedSkins } from '../ui/nameplate';
+import { readUnlockedSkins } from './nameplateSkins';
 import { checkPlacement, pondFor, pondRect, type Verdict } from './rules';
 import { Ground } from './ground';
 import { LandSystem } from './land';

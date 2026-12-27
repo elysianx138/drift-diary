@@ -1,6 +1,6 @@
 # `src/game/` — Local Agent Guide
 
-**Layer:** `game` (allowed deps: `core`, `render`, `nature`, `build`, `world`, `town`). Never import `ui/` (2 legacy `ui/nameplate.ts` edges are ratcheted for removal via events/callbacks).
+**Layer:** `game` (allowed deps: `core`, `render`, `nature`, `build`, `world`, `town`). Never import `ui/` — use `src/core/events.ts` (`EventBus`) or pure domain state modules like `src/game/nameplateSkins.ts`.
 
 ## Responsibilities
 - `game.ts`: Core gameplay controller, tool dispatch, undo/redo, and world mutation coordination.

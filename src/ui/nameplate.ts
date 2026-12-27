@@ -15,6 +15,11 @@ import {
 } from '../game/catTravel';
 import { verifyOfflineCoupon } from '../game/coupons';
 import {
+  readUnlockedSkins,
+  saveUnlockedSkins,
+  type NameplateStyle,
+} from '../game/nameplateSkins';
+import {
   KEEPSAKE_DEFS,
   STAMP_DEFS,
   readKeepsakeState,
@@ -31,7 +36,7 @@ import {
 //       3. 四季邮戳册（牛皮纸护照页 + 登岛/四季/天气/小红书活动纪念邮戳）
 // ---------------------------------------------------------------------------
 
-export type NameplateStyle = 'live' | 'sakura_sea' | 'warm_wood' | 'event_snow' | 'event_star';
+export { readUnlockedSkins, saveUnlockedSkins, type NameplateStyle };
 export type NameplateEmblem = 'cat_art' | 'moon' | 'sakura' | 'lighthouse' | 'balloon' | 'swan' | 'coffee' | 'shell';
 export type NameplateFont = 'wenkai' | 'serif' | 'round';
 
@@ -53,7 +58,6 @@ export const FONT_STYLES: { id: NameplateFont; label: string; canvasFont: string
   { id: 'round', label: tr('元气圆体', 'Rounded'), canvasFont: '"YouYuan", "PingFang SC", "LXGW WenKai Screen", sans-serif' },
 ];
 
-const UNLOCK_KEY = 'moonlight-town:unlocked-skins:v1';
 const CONFIG_KEY = 'moonlight-town:nameplate:v2';
 const SNAP_KEY = 'moonlight-town:card-snap:v1';
 
@@ -122,25 +126,6 @@ export const EMBLEMS: { id: NameplateEmblem; label: string; author?: string; img
 
 function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-
-export function readUnlockedSkins(): Set<string> {
-  try {
-    const raw = localStorage.getItem(UNLOCK_KEY);
-    if (!raw) return new Set();
-    const arr = JSON.parse(raw);
-    return Array.isArray(arr) ? new Set(arr.filter((x) => typeof x === 'string')) : new Set();
-  } catch {
-    return new Set();
-  }
-}
-
-export function saveUnlockedSkins(set: Set<string>): void {
-  try {
-    localStorage.setItem(UNLOCK_KEY, JSON.stringify([...set]));
-  } catch {
-    // ignore
-  }
 }
 
 export function readNameplateConfig(): NameplateConfig {

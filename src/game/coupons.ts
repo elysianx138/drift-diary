@@ -4,7 +4,7 @@
 //   字符表去掉易混淆的 0 / O / 1 / I，单活动支持 104 万枚互不相同的专属码。
 // ---------------------------------------------------------------------------
 
-import type { NameplateStyle } from '../ui/nameplate';
+import type { NameplateStyle } from './nameplateSkins';
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 chars (no 0/O/1/I)
 const SALT = 'FD-DRIFT-DIARY-ZHIMA-2026';
