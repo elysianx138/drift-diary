@@ -8,7 +8,7 @@ Drift Diary is a procedural 3D cozy floating-island builder built with TypeScrip
 
 ```mermaid
 flowchart TD
-  app["app (src/main.ts, src/gallery.ts)<br/>Composition Root & Bootstrap"]
+  app["app (src/main.ts, src/app/, src/gallery.ts)<br/>Composition Root & Bootstrap"]
   ui["ui (src/ui/)<br/>HUD, Toolbar, Nameplates, Modals"]
   game["game (src/game/)<br/>Interaction, Brushes, Saves, Batching"]
   town["town (src/town/)<br/>Dual-Grid Town Engine & Adjacency Magic"]
@@ -28,21 +28,21 @@ flowchart TD
   render --> core
 ```
 
-**Direction rule:** Dependencies flow strictly downward. Existing legacy upward/cross-layer edges (34 edges, 5 cycles) and oversized files (>500 LOC) are frozen in shrink-only ratchets in `scripts/check-arch.mjs` — new code must never violate the DAG or exceed 500 LOC per file.
+**Direction rule:** Dependencies flow strictly downward (`core/` and `render/` are 100% DAG-pure with 0 upward edges; `game/` has 0 `ui/` edges). Remaining legacy cross-layer edges (30 edges, 3 cycles) and oversized files (>500 LOC) are frozen in shrink-only ratchets in `scripts/check-arch.mjs` — new code must never violate the DAG or exceed 500 LOC per file.
 
 ## 2. Domain Codemap
 
 | Directory | Responsibility | Key Entry Files | Local Guide |
 |---|---|---|---|
-| `src/core/` | Shared primitives: mesh builder (`GeoBuilder`), palette, deterministic RNG, noise, i18n, WebAudio synth. | `geo.ts`, `palette.ts`, `rng.ts`, `audio.ts` | — |
-| `src/render/` | Pure rendering infrastructure: triplanar PBR & `MT_*` shaders, studio PMREM IBL, PCSS soft shadows, leaf-cluster atlas, post-processing pipeline (N8AO + Bloom + ACES + CAS). | `materials.ts`, `pbrMaps.ts`, `pcss.ts`, `post.ts`, `ibl.ts`, `leafTexture.ts` | `src/render/AGENTS.md` |
-| `src/nature/` | Procedural botanicals & natural props: 2-level branching trees + leaf-card sprays, grass blades, boulders, wildflower/shoreline decoration. | `trees.ts`, `grass.ts`, `rocks.ts`, `decorate.ts` | `src/nature/AGENTS.md` |
+| `src/core/` | Pure shared primitives (0 upward deps): `GeoBuilder`, typed `EventBus`, `worldTypes`, palette, deterministic RNG, noise, i18n, WebAudio synth. | `geo.ts`, `events.ts`, `worldTypes.ts`, `palette.ts`, `rng.ts`, `audio.ts` | — |
+| `src/render/` | Pure rendering infrastructure (`index.ts` barrel): triplanar PBR & `MT_*` shaders, studio PMREM IBL, PCSS soft shadows, leaf-cluster atlas, post-processing pipeline (N8AO + Bloom + ACES + CAS). | `index.ts`, `materials.ts`, `pbrMaps.ts`, `pcss.ts`, `post.ts`, `ibl.ts`, `leafTexture.ts` | `src/render/AGENTS.md` |
+| `src/nature/` | Procedural botanicals & natural props (`index.ts` barrel): 2-level branching trees + leaf-card sprays, grass blades, boulders, wildflower/shoreline decoration. | `index.ts`, `trees.ts`, `grass.ts`, `rocks.ts`, `decorate.ts` | `src/nature/AGENTS.md` |
 | `src/build/` | Reusable architectural sub-assemblies, cozy furniture/props, cafes, stone pieces, and hero landmarks (e.g., starry moon tree). | `kit.ts`, `parts.ts`, `cozy.ts`, `landmarks.ts` | — |
-| `src/world/` | Spatial island substrate & ambient simulation: heightfield terrain, shoreline/water, road splines, waterways, sky/atmosphere, and NPC/animal life (`life.ts` — primary split target). | `world.ts`, `terrain.ts`, `roads.ts`, `water.ts`, `life.ts` | `src/world/AGENTS.md` |
-| `src/town/` | Pure procedural town generator on a relaxed dual-quad grid: buildings, swept bell-cast roofs, shops, residential kits, and contextual adjacency magic (arches, terraces, plinth moss). | `town.ts`, `grid.ts`, `building.ts`, `roof.ts`, `magic.ts`, `blocks.ts` | `src/town/AGENTS.md` |
-| `src/game/` | Player state, tools, brushes, entity registry (`entities.ts`), instanced/chunked mesh `Batcher`, camera/input, v1 save serialization & share codes. | `game.ts`, `entities.ts`, `batch.ts`, `save.ts`, `saveValidation.ts` | `src/game/AGENTS.md` |
-| `src/ui/` | DOM HUD, build toolbar, island/town nameplates, notices, title/guide overlays. | `ui.ts`, `toolbar.ts`, `nameplate.ts`, `chirper.ts` | `src/ui/AGENTS.md` |
-| `src/main.ts` | Application composition root: WebGLRenderer setup, scene/world/game/UI wiring, frame loop, quality presets (`ultra` DPR lock, photo mode tilt-shift). | `main.ts`, `gallery.ts` | — |
+| `src/world/` | Spatial island substrate & ambient simulation (`index.ts` barrel): heightfield terrain, shoreline/water, road splines, waterways, sky/atmosphere, and NPC/animal/vehicle life (`life.ts` + `life/*`). | `index.ts`, `world.ts`, `terrain.ts`, `roads.ts`, `water.ts`, `life.ts`, `life/*` | `src/world/AGENTS.md` |
+| `src/town/` | Pure procedural town generator on a relaxed dual-quad grid (`index.ts` barrel): buildings, swept bell-cast roofs, shops, residential kits, and contextual adjacency magic. | `index.ts`, `town.ts`, `grid.ts`, `building.ts`, `roof.ts`, `magic.ts`, `blocks.ts` | `src/town/AGENTS.md` |
+| `src/game/` | Player state, tools, brushes, entity registry (`entities.ts`), `Batcher`, camera/input, v1 save schema/validation & skin persistence (`index.ts` barrel, 0 `ui/` deps). | `index.ts`, `game.ts`, `entities.ts`, `batch.ts`, `save.ts`, `saveSchema.ts`, `nameplateSkins.ts` | `src/game/AGENTS.md` |
+| `src/ui/` | DOM HUD, build toolbar, island/town nameplates, notices, title/guide overlays (`index.ts` barrel). | `index.ts`, `ui.ts`, `toolbar.ts`, `nameplate.ts`, `chirper.ts` | `src/ui/AGENTS.md` |
+| `src/app/`, `src/main.ts` | Application composition root: boot config & responsive camera presets (`src/app/`), WebGLRenderer setup, scene/world/game/UI wiring, frame loop. | `main.ts`, `app/bootConfig.ts`, `app/views.ts`, `gallery.ts` | — |
 
 ## 3. Global Architectural Invariants
 
