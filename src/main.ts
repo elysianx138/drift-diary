@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createPost, TILT_DEFAULT_FEATHER, TILT_DEFAULT_FOCUS, type Quality } from './render/post';
 import { createWarmStudioIBL } from './render/ibl';
+import { installPCSS } from './render/pcss';
 import { U } from './render/materials';
 import { Terrain, heightAt } from './world/terrain';
 import { DepthMap } from './world/depth';
@@ -154,7 +155,7 @@ const renderer = new THREE.WebGLRenderer({
 });
 function calcBasePixelRatio(): number {
   const raw = Math.min(window.devicePixelRatio || 1, maxDpr);
-  const maxPixels = quality === 'ultra' ? 4_200_000 : quality === 'low' ? 1_250_000 : 2_300_000;
+  const maxPixels = quality === 'ultra' ? 6_400_000 : quality === 'low' ? 1_250_000 : 3_600_000;
   const screenPixels = Math.max(1, window.innerWidth * window.innerHeight);
   const capByBudget = Math.sqrt(maxPixels / screenPixels);
   return Math.max(0.75, Math.min(raw, capByBudget));
@@ -163,7 +164,8 @@ let basePixelRatio = calcBasePixelRatio();
 renderer.setPixelRatio(basePixelRatio);
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
+const usePCSS = quality !== 'low' && installPCSS();
+renderer.shadowMap.type = usePCSS ? THREE.BasicShadowMap : THREE.PCFShadowMap;
 renderer.toneMapping = THREE.NoToneMapping;
 document.getElementById('app')!.appendChild(renderer.domElement);
 
@@ -213,9 +215,9 @@ sc.top = 45;
 sc.bottom = -45;
 sc.near = 5;
 sc.far = 260;
-sun.shadow.bias = -0.00022;
-sun.shadow.normalBias = 0.016;
-sun.shadow.radius = 1.65;
+sun.shadow.bias = usePCSS ? -0.00032 : -0.00022;
+sun.shadow.normalBias = usePCSS ? 0.022 : 0.016;
+sun.shadow.radius = usePCSS ? 1.55 : 1.65;
 scene.add(sun, sun.target);
 
 // ---------------------------------------------------------------------------
@@ -1095,6 +1097,7 @@ const ui = setupUI({
         camera.fov = DEFAULT_FOV;
         camera.updateProjectionMatrix();
       }
+      post.setTiltEnabled(false);
       if (post.tilt) {
         post.tilt.uniforms.get('focusArea')!.value = TILT_DEFAULT_FOCUS;
         post.tilt.uniforms.get('feather')!.value = TILT_DEFAULT_FEATHER;
@@ -1107,7 +1110,8 @@ const ui = setupUI({
   },
   onPhotoTilt: (strength) => {
     if (!post.tilt) return;
-    // strength 0 → 全屏清透，1 → 强移轴微缩模型感
+    // strength <= 0.02 → 关闭移轴 pass 保持全屏刀锋锐利；> 0.02 → 启用拍照移轴微缩景深
+    post.setTiltEnabled(strength > 0.02);
     const fa = post.tilt.uniforms.get('focusArea');
     const fe = post.tilt.uniforms.get('feather');
     if (fa) fa.value = strength <= 0.02 ? 4.0 : 1.45 - strength * 1.05;
@@ -1181,23 +1185,24 @@ let frames = 0;
 let fpsTime = 0;
 let fps = 0;
 
-// 自适应分辨率：核显或高分屏上帧率不足时快速略降像素比，有余量时再平滑升回来
+// 自适应分辨率：极高画质（ultra）始终锁死原生锐度绝不偷降分辨率；其余档位仅在严重掉帧时温和降载
 let dynScale = 1;
 let perfTime = 0;
 let perfFrames = 0;
-const adaptive = params.get('adaptive') !== '0';
+const adaptive = params.get('adaptive') !== '0' && quality !== 'ultra';
 function adaptResolution(dt: number): void {
   if (!adaptive || document.hidden) return;
   perfTime += dt;
   perfFrames++;
-  if (perfTime < 1.2) return;
+  if (perfTime < 1.5) return;
   const avg = perfFrames / perfTime;
   perfTime = 0;
   perfFrames = 0;
+  const minScale = quality === 'high' ? 0.84 : 0.65;
   let next = dynScale;
-  if (avg < 36 && dynScale > 0.6) next = Math.max(0.6, dynScale - 0.16);
-  else if (avg < 48 && dynScale > 0.65) next = Math.max(0.65, dynScale - 0.1);
-  else if (avg > 57 && dynScale < 1) next = Math.min(1, dynScale + 0.06);
+  if (avg < 26 && dynScale > minScale) next = Math.max(minScale, dynScale - 0.08);
+  else if (avg < 36 && dynScale > minScale) next = Math.max(minScale, dynScale - 0.05);
+  else if (avg > 50 && dynScale < 1) next = Math.min(1, dynScale + 0.06);
   if (next !== dynScale) {
     dynScale = next;
     renderer.setPixelRatio(basePixelRatio * dynScale);

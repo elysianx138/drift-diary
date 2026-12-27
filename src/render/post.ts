@@ -27,10 +27,24 @@ uniform vec3 uHighlightTint;
 uniform float uSaturation;
 uniform float uContrast;
 uniform float uGrain;
+uniform float uSharpness;
 uniform float uTime;
 float g_hash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
   vec3 c = max(inputColor.rgb, 0.0);
+  // FidelityFX CAS 风格对比度自适应锐化：还原微缩瓦片/窗棂/石缝的刀锋锐度，且在高对比边缘自动抑制白边振铃
+  if (uSharpness > 0.001) {
+    vec2 ts = texelSize;
+    vec3 n = max(texture2D(inputBuffer, uv + vec2(0.0, ts.y)).rgb, 0.0);
+    vec3 s2 = max(texture2D(inputBuffer, uv - vec2(0.0, ts.y)).rgb, 0.0);
+    vec3 e = max(texture2D(inputBuffer, uv + vec2(ts.x, 0.0)).rgb, 0.0);
+    vec3 w = max(texture2D(inputBuffer, uv - vec2(ts.x, 0.0)).rgb, 0.0);
+    vec3 mn = min(c, min(min(n, s2), min(e, w)));
+    vec3 mx = max(c, max(max(n, s2), max(e, w)));
+    vec3 amp = sqrt(clamp(min(mn, max(1.0 - mx, 0.0)) / max(mx, vec3(0.0001)), 0.0, 1.0));
+    vec3 wt = -amp * (0.145 * uSharpness);
+    c = clamp((c + (n + s2 + e + w) * wt) / (1.0 + 4.0 * wt), 0.0, 1.0);
+  }
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = mix(vec3(l), c, uSaturation);
   // 分离色调：暗部保持深邃清澈的空气冷蓝，亮部赋予自然阳光暖金
@@ -49,14 +63,15 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
 `;
 
 export class GradeEffect extends Effect {
-  constructor() {
+  constructor(sharpness = 0.48) {
     super('GradeEffect', gradeFrag, {
       uniforms: new Map<string, THREE.Uniform>([
         ['uShadowTint', new THREE.Uniform(new THREE.Color('#6c84cf'))],
         ['uHighlightTint', new THREE.Uniform(new THREE.Color('#ffe4b5'))],
         ['uSaturation', new THREE.Uniform(1.03)],
         ['uContrast', new THREE.Uniform(0.13)],
-        ['uGrain', new THREE.Uniform(0.0035)],
+        ['uGrain', new THREE.Uniform(0.0025)],
+        ['uSharpness', new THREE.Uniform(sharpness)],
         ['uTime', new THREE.Uniform(0)],
       ]),
     });
@@ -68,6 +83,7 @@ export interface Post {
   ao: { configuration: { color: THREE.Color; intensity: number } };
   bloom: BloomEffect;
   tilt: TiltShiftEffect | null;
+  setTiltEnabled(enabled: boolean): void;
   grade: GradeEffect;
   vignette: VignetteEffect;
   tone: ToneMappingEffect;
@@ -133,41 +149,50 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
   composer.addPass(outlinePass);
 
   let tilt: TiltShiftEffect | null = null;
+  let tiltPass: EffectPass | null = null;
   if (!isEco) {
-    const smaa = new SMAAEffect({ preset: quality === 'ultra' ? SMAAPreset.HIGH : SMAAPreset.MEDIUM });
+    const smaa = new SMAAEffect({ preset: quality === 'ultra' ? SMAAPreset.ULTRA : SMAAPreset.HIGH });
     composer.addPass(new EffectPass(camera, smaa));
 
-    // 移轴微距景深：扩大中部锐利焦点区（如 f/8 微距镜头），仅柔化远海天际与极前景
+    // 移轴景深默认关闭，避免日常建造上下视野发虚；仅在拍照模式或显式开启时启用
     tilt = new TiltShiftEffect({
       focusArea: TILT_DEFAULT_FOCUS,
       feather: TILT_DEFAULT_FEATHER,
       offset: -0.05,
       kernelSize: KernelSize.SMALL,
     });
-    composer.addPass(new EffectPass(camera, tilt));
+    tiltPass = new EffectPass(camera, tilt);
+    tiltPass.enabled = false;
+    composer.addPass(tiltPass);
   }
 
+  // 提高泛光阈值至 1.18：日光白墙、玻璃花房和浅色树冠保持通透锐利，仅真正自发光夜灯与水面高光柔和泛光
   const bloom = new BloomEffect({
     mipmapBlur: true,
-    luminanceThreshold: isEco ? 0.92 : 0.88,
-    luminanceSmoothing: 0.32,
-    intensity: isEco ? 0.38 : 0.48,
-    radius: isEco ? 0.56 : 0.68,
+    luminanceThreshold: isEco ? 1.15 : 1.18,
+    luminanceSmoothing: 0.22,
+    intensity: isEco ? 0.22 : 0.24,
+    radius: isEco ? 0.42 : 0.48,
     levels: isEco ? 4 : 6,
   });
   const tmName = new URLSearchParams(location.search).get('tm') ?? 'aces';
   const tmMode =
     tmName === 'agx' ? ToneMappingMode.AGX : tmName === 'neutral' ? ToneMappingMode.NEUTRAL : ToneMappingMode.ACES_FILMIC;
   const tone = new ToneMappingEffect({ mode: tmMode });
-  const grade = new GradeEffect();
-  const vignette = new VignetteEffect({ offset: 0.36, darkness: 0.32 });
-  composer.addPass(new EffectPass(camera, bloom, tone, grade, vignette));
+  const grade = new GradeEffect(isEco ? 0 : quality === 'ultra' ? 0.56 : 0.46);
+  const vignette = new VignetteEffect({ offset: 0.36, darkness: 0.28 });
+  // 将 Bloom+ACES 色调映射与 Grade(CAS)+暗角拆成两个独立 EffectPass，保证 CAS 采样 inputBuffer 与 inputColor 同处后色调映射 LDR 空间（零平面偏暗/无高光失效）
+  composer.addPass(new EffectPass(camera, bloom, tone));
+  composer.addPass(new EffectPass(camera, grade, vignette));
 
   return {
     composer,
     ao: aoProxy,
     bloom,
     tilt,
+    setTiltEnabled(enabled: boolean) {
+      if (tiltPass) tiltPass.enabled = enabled;
+    },
     grade,
     vignette,
     tone,

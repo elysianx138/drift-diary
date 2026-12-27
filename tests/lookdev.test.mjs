@@ -1,17 +1,20 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { createServer } from 'vite';
 import * as THREE from 'three';
 
 const vite = await createServer({
   configFile: false,
-  server: { middlewareMode: true },
+  server: { middlewareMode: true, hmr: false },
   appType: 'custom',
   logLevel: 'error',
 });
 after(() => vite.close());
 
 const { makeMaterial, M, U } = await vite.ssrLoadModule('/src/render/materials.ts');
+const { installPCSS } = await vite.ssrLoadModule('/src/render/pcss.ts');
+const { GradeEffect } = await vite.ssrLoadModule('/src/render/post.ts');
 const { Atmosphere, PRESETS } = await vite.ssrLoadModule('/src/world/atmosphere.ts');
 
 test('materials compile NaN-safe wrap, analytic band-limited grain, and GPU uEnvScale IBL hierarchy cleanly', () => {
@@ -98,4 +101,27 @@ test('atmosphere presets configure sculptural sun-to-fill contrast, fine contact
   );
   atmos.update(2.0);
   assert.equal(scene.environmentIntensity, PRESETS.night.envIntensity);
+  // Daytime bloom stays restrained so sunlit cream walls stay crisp; night preserves warm lantern glow
+  assert.ok(PRESETS.afternoon.bloom <= 0.25, 'afternoon bloom must not fog sunlit plaster');
+  assert.ok(PRESETS.night.bloom >= 0.8, 'night bloom preserves warm lantern glow');
+});
+
+test('installPCSS patches Three.js BasicShadowMap chunk idempotently with contact-hardening penumbra and GradeEffect exposes CAS sharpening', () => {
+  assert.equal(installPCSS(), true, 'first installPCSS call succeeds');
+  const chunkOnce = THREE.ShaderChunk.shadowmap_pars_fragment;
+  assert.ok(chunkOnce.includes('pcss_vogel('), 'PCSS Vogel disk sampler injected');
+  assert.ok(chunkOnce.includes('blockerCount'), 'PCSS blocker search injected');
+  assert.ok(chunkOnce.includes('penumbraTexels'), 'PCSS dynamic contact-hardening penumbra injected');
+  assert.ok(chunkOnce.includes('float searchRadius = maxPenumbra * resScale;'), 'PCSS searchRadius matches maxPenumbra');
+  assert.equal(installPCSS(), true, 'second installPCSS call is idempotent');
+  assert.equal(THREE.ShaderChunk.shadowmap_pars_fragment, chunkOnce, 'repeated installPCSS does not double-patch');
+
+  const grade = new GradeEffect(0.5);
+  assert.equal(grade.uniforms.get('uSharpness').value, 0.5, 'CAS sharpness uniform bound cleanly');
+
+  const postSrc = fs.readFileSync(new URL('../src/render/post.ts', import.meta.url), 'utf8');
+  assert.ok(
+    postSrc.includes('new EffectPass(camera, bloom, tone)') && postSrc.includes('new EffectPass(camera, grade, vignette)'),
+    'GradeEffect (CAS) must run in its own EffectPass after bloom+tone so inputBuffer matches post-ACES LDR space',
+  );
 });
