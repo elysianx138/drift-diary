@@ -13,6 +13,7 @@ const vite = await createServer({
 after(() => vite.close());
 
 const { makeMaterial, M, U } = await vite.ssrLoadModule('/src/render/materials.ts');
+const { getProceduralPbrMap } = await vite.ssrLoadModule('/src/render/pbrMaps.ts');
 const { installPCSS } = await vite.ssrLoadModule('/src/render/pcss.ts');
 const { GradeEffect } = await vite.ssrLoadModule('/src/render/post.ts');
 const { Atmosphere, PRESETS } = await vite.ssrLoadModule('/src/world/atmosphere.ts');
@@ -124,4 +125,59 @@ test('installPCSS patches Three.js BasicShadowMap chunk idempotently with contac
     postSrc.includes('new EffectPass(camera, bloom, tone)') && postSrc.includes('new EffectPass(camera, grade, vignette)'),
     'GradeEffect (CAS) must run in its own EffectPass after bloom+tone so inputBuffer matches post-ACES LDR space',
   );
+});
+
+test('procedural triplanar PBR maps bake mipmapped linear RGBA textures and inject normal/cavity/roughness into plaster, stone, wood, and roof', () => {
+  for (const kind of ['plaster', 'stone', 'wood', 'roof']) {
+    const spec = getProceduralPbrMap(kind);
+    assert.equal(spec.texture.colorSpace, THREE.NoColorSpace, `${kind} PBR map must use linear NoColorSpace`);
+    assert.equal(spec.texture.generateMipmaps, true, `${kind} PBR map must generate mipmaps`);
+    assert.equal(spec.texture.wrapS, THREE.RepeatWrapping);
+    assert.equal(spec.texture.wrapT, THREE.RepeatWrapping);
+    const data = spec.texture.image.data;
+    let minNx = 255, maxNx = 0, minR = 255, maxR = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] < minNx) minNx = data[i];
+      if (data[i] > maxNx) maxNx = data[i];
+      if (data[i + 3] < minR) minR = data[i + 3];
+      if (data[i + 3] > maxR) maxR = data[i + 3];
+    }
+    assert.ok(maxNx - minNx >= 35, `${kind} normal map must have genuine surface relief`);
+    assert.ok(maxR - minR >= 25, `${kind} roughness channel must have genuine micro-roughness variation`);
+    assert.equal(getProceduralPbrMap(kind), spec, `${kind} PBR map is cached`);
+
+    // Verify seamless periodic tileability at u=0/1 and v=0/1 across all 4 RGBA channels
+    const W = spec.texture.image.width;
+    const H = spec.texture.image.height;
+    let maxSeamX = 0, maxIntX = 0, maxSeamY = 0, maxIntY = 0;
+    for (let y = 0; y < H; y++) {
+      for (let c = 0; c < 4; c++) {
+        const sX = Math.abs(data[(y * W + 0) * 4 + c] - data[(y * W + (W - 1)) * 4 + c]);
+        if (sX > maxSeamX) maxSeamX = sX;
+        const iX = Math.abs(data[(y * W + 1) * 4 + c] - data[(y * W + 0) * 4 + c]);
+        if (iX > maxIntX) maxIntX = iX;
+      }
+    }
+    for (let x = 0; x < W; x++) {
+      for (let c = 0; c < 4; c++) {
+        const sY = Math.abs(data[(0 * W + x) * 4 + c] - data[((H - 1) * W + x) * 4 + c]);
+        if (sY > maxSeamY) maxSeamY = sY;
+        const iY = Math.abs(data[(1 * W + x) * 4 + c] - data[(0 * W + x) * 4 + c]);
+        if (iY > maxIntY) maxIntY = iY;
+      }
+    }
+    assert.ok(maxSeamX <= maxIntX + 4, `${kind} X wrap seam (${maxSeamX}) must stay continuous vs interior (${maxIntX})`);
+    assert.ok(maxSeamY <= maxIntY + 4, `${kind} Y wrap seam (${maxSeamY}) must stay continuous vs interior (${maxIntY})`);
+
+    const shader = {
+      uniforms: {},
+      vertexShader: THREE.ShaderLib.standard.vertexShader,
+      fragmentShader: THREE.ShaderLib.standard.fragmentShader,
+    };
+    M[kind].onBeforeCompile(shader, {});
+    assert.ok(shader.fragmentShader.includes('#define MT_PBR_TRIPLANAR'), `M.${kind} enables triplanar PBR`);
+    assert.ok(!shader.fragmentShader.includes('sign(mtTriN)'), `M.${kind} must not invert U normal via sign(mtTriN) with unflipped UVs`);
+    assert.ok(!shader.fragmentShader.includes('pow(abs(mtTriN)'), `M.${kind} uses NaN-safe squared triplanar weights`);
+    assert.equal(shader.uniforms.uPbrMap.value, spec.texture, `M.${kind} binds uPbrMap`);
+  }
 });
